@@ -61,6 +61,58 @@
         </div>
     </section>
 
+    {{-- Ekspor laporan penyaluran PDF --}}
+    <section class="mt-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+        aria-labelledby="export-report">
+        <div class="mb-4">
+            <h2 id="export-report" class="text-sm font-bold text-slate-900">
+                Ekspor Laporan Penyaluran
+            </h2>
+            <p class="mt-1 text-xs text-slate-500">
+                Pilih periode untuk mengunduh laporan penyaluran bantuan dalam format PDF.
+            </p>
+        </div>
+
+        @if ($reportPeriods->isEmpty())
+            <p class="rounded-lg bg-amber-50 p-3 text-xs text-amber-700">
+                Belum ada periode yang tersedia untuk laporan.
+            </p>
+        @else
+            <form action="{{ route('laporan-penyaluran.pdf') }}" method="GET"
+                class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div class="w-full sm:max-w-md">
+                    <label for="periode_id" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                        Periode Penyaluran
+                    </label>
+                    <select
+                        name="periode_id"
+                        id="periode_id"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                        <option value="">Pilih periode</option>
+                        @foreach ($reportPeriods as $period)
+                            <option value="{{ $period->id }}">
+                                {{ $period->nama_periode }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <button type="submit"
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Unduh Laporan PDF
+                </button>
+            </form>
+        @endif
+    </section>
+
     <section class="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="pending-recipients">
         <div class="flex flex-col justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
             <div>
