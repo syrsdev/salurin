@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Controllers\Api\PenerimaPersetujuanController;
@@ -7,59 +8,132 @@ use App\Http\Controllers\Api\PeriodeController;
 use App\Http\Controllers\CekStatusBantuanController;
 use App\Http\Controllers\Dashboard\PengaduanController as DashboardPengaduanController;
 use App\Http\Controllers\Dashboard\AuditTrailController;
+use App\Http\Controllers\Dashboard\KepalaDesaPengaduanController;
+use App\Http\Controllers\Dashboard\LaporanPenyaluranController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JenisBantuanController;
 use App\Http\Controllers\PenerimaController;
 use App\Http\Controllers\PengaduanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicDashboardController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Dashboard\KepalaDesaPengaduanController;
 use App\Http\Controllers\Admin\AkunController;
+use Illuminate\Support\Facades\Route;
 
 // Route::get('/', function () {
 //     return view('welcome');
 // });
 
-Route::get('/pengaduan', [PengaduanController::class, 'create'])->name('pengaduan.create');
-Route::post('/pengaduan', [PengaduanController::class, 'store'])->middleware('throttle:10,1')->name('pengaduan.store');
-Route::get('/pengaduan/cari', [PengaduanController::class, 'cari'])->middleware('throttle:30,1')->name('pengaduan.cari');
-Route::get('/', [PublicDashboardController::class, 'index'])->name('transparansi');
-Route::get('/cek-status-bantuan', [CekStatusBantuanController::class, 'index'])->name('cek-status-bantuan.index');
+// =====================================================
+// HALAMAN PUBLIK
+// =====================================================
+
+Route::get('/pengaduan', [PengaduanController::class, 'create'])
+    ->name('pengaduan.create');
+
+Route::post('/pengaduan', [PengaduanController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('pengaduan.store');
+
+Route::get('/pengaduan/cari', [PengaduanController::class, 'cari'])
+    ->middleware('throttle:30,1')
+    ->name('pengaduan.cari');
+
+Route::get('/', [PublicDashboardController::class, 'index'])
+    ->name('transparansi');
+
+Route::get('/cek-status-bantuan', [CekStatusBantuanController::class, 'index'])
+    ->name('cek-status-bantuan.index');
+
 Route::post('/cek-status-bantuan/cari', [CekStatusBantuanController::class, 'cari'])
     ->middleware('throttle:10,1')
     ->name('cek-status-bantuan.cari');
-Route::get('/pengaduan/sukses/{kode}', [PengaduanController::class, 'sukses'])->name('pengaduan.sukses');
 
-Route::group(['prefix' => 'dashboard', 'middleware' => ['auth', 'verified']], function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+Route::get('/pengaduan/sukses/{kode}', [PengaduanController::class, 'sukses'])
+    ->name('pengaduan.sukses');
 
-    // SCRUM-257: detail akun dan ringkasan hak akses admin.
-    Route::middleware('role:admin')->prefix('admin')->name('admin.dashboard.')->group(function () {
-        Route::get('/akun/{user}', [\App\Http\Controllers\Admin\DashboardAdminController::class, 'show'])->whereNumber('user')->name('accounts.show');
-        Route::get('/hak-akses', [\App\Http\Controllers\Admin\DashboardAdminController::class, 'access'])->name('access');
+
+// =====================================================
+// DASHBOARD
+// =====================================================
+
+Route::group([
+    'prefix' => 'dashboard',
+    'middleware' => ['auth', 'verified'],
+], function () {
+
+    Route::get('/', [DashboardController::class, 'index'])
+        ->name('dashboard');
+
+    // ADMIN: dashboard akun dan hak akses.
+    Route::middleware('role:admin')
+        ->prefix('admin')
+        ->name('admin.dashboard.')
+        ->group(function () {
+            Route::get('/akun/{user}', [
+                \App\Http\Controllers\Admin\DashboardAdminController::class,
+                'show',
+            ])->whereNumber('user')->name('accounts.show');
+
+            Route::get('/hak-akses', [
+                \App\Http\Controllers\Admin\DashboardAdminController::class,
+                'access',
+            ])->name('access');
+        });
+
+    // KEPALA DESA: audit trail.
+    Route::middleware('role:kepala_desa')
+        ->prefix('audit-trail')
+        ->name('audit-trail.')
+        ->group(function () {
+            Route::get('/', [AuditTrailController::class, 'index'])
+                ->name('index');
+
+            Route::get('/{auditTrail}', [AuditTrailController::class, 'show'])
+                ->whereNumber('auditTrail')
+                ->name('show');
+        });
+
+    // SCRUM-251: ekspor laporan penyaluran PDF.
+    Route::middleware('role:kepala_desa')->group(function () {
+        Route::get('/laporan-penyaluran/pdf', [
+            LaporanPenyaluranController::class,
+            'download',
+        ])->name('laporan-penyaluran.pdf');
     });
 
-    Route::middleware(['role:kepala_desa'])->prefix('audit-trail')->name('audit-trail.')->group(function () {
-        Route::get('/', [AuditTrailController::class, 'index'])->name('index');
-        Route::get('/{auditTrail}', [AuditTrailController::class, 'show'])
-            ->whereNumber('auditTrail')
-            ->name('show');
-    });
+    // ADMIN: pengelolaan akun.
+    Route::middleware('role:admin')
+        ->prefix('akun')
+        ->name('akun.')
+        ->group(function () {
+            Route::get('/', [AkunController::class, 'index'])
+                ->name('index');
 
-    Route::middleware(['role:admin'])->prefix('akun')->name('akun.')->group(function () {
-        Route::get('/', [AkunController::class, 'index'])->name('index');
-        Route::get('/tambah', [AkunController::class, 'create'])->name('create');
-        Route::post('/', [AkunController::class, 'store'])->name('store');
-        Route::get('/{user}/edit', [AkunController::class, 'edit'])->whereNumber('user')->name('edit');
-        Route::put('/{user}', [AkunController::class, 'update'])->whereNumber('user')->name('update');
-        Route::patch('/{user}/status', [AkunController::class, 'ubahStatus'])->whereNumber('user')->name('status');
-    });
+            Route::get('/tambah', [AkunController::class, 'create'])
+                ->name('create');
 
-    Route::middleware(['role:petugas'])->group(function () {
-        Route::resource('penerima', PenerimaController::class)->except(['show']);
+            Route::post('/', [AkunController::class, 'store'])
+                ->name('store');
 
-        // SCRUM-267: halaman daftar dan detail penyaluran bantuan.
+            Route::get('/{user}/edit', [AkunController::class, 'edit'])
+                ->whereNumber('user')
+                ->name('edit');
+
+            Route::put('/{user}', [AkunController::class, 'update'])
+                ->whereNumber('user')
+                ->name('update');
+
+            Route::patch('/{user}/status', [AkunController::class, 'ubahStatus'])
+                ->whereNumber('user')
+                ->name('status');
+        });
+
+    // PETUGAS.
+    Route::middleware('role:petugas')->group(function () {
+        Route::resource('penerima', PenerimaController::class)
+            ->except(['show']);
+
+        // SCRUM-267: halaman daftar penyaluran bantuan.
         Route::get('/penyaluran', function () {
             return view('pages.penyaluran.index');
         })->name('penyaluran.page');
@@ -69,75 +143,160 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth', 'verified']], fu
         })->name('periode.page');
 
         Route::get('/penyaluran/{id}', function (int $id) {
-            return view('pages.penyaluran.index', ['penyaluranId' => $id]);
+            return view('pages.penyaluran.index', [
+                'penyaluranId' => $id,
+            ]);
         })->whereNumber('id')->name('penyaluran.detail');
-        Route::get('/pengaduan', [DashboardPengaduanController::class, 'index'])->name('dashboard.pengaduan.index');
-        Route::get('/pengaduan/{pengaduan}', [DashboardPengaduanController::class, 'show'])->name('dashboard.pengaduan.show');
-        Route::post('/pengaduan/{pengaduan}/tanggapan', [DashboardPengaduanController::class, 'store'])
-            ->middleware('throttle:20,1')
+
+        Route::get('/pengaduan', [
+            DashboardPengaduanController::class,
+            'index',
+        ])->name('dashboard.pengaduan.index');
+
+        Route::get('/pengaduan/{pengaduan}', [
+            DashboardPengaduanController::class,
+            'show',
+        ])->name('dashboard.pengaduan.show');
+
+        Route::post('/pengaduan/{pengaduan}/tanggapan', [
+            DashboardPengaduanController::class,
+            'store',
+        ])->middleware('throttle:20,1')
             ->name('dashboard.pengaduan.tanggapan');
     });
 
-        Route::middleware(['role:kepala_desa'])->prefix('arahan-pengaduan')->name('kades.pengaduan.')->group(function () {
-        Route::get('/', [KepalaDesaPengaduanController::class, 'index'])->name('index');
-        Route::get('/{pengaduan}', [KepalaDesaPengaduanController::class, 'show'])->whereNumber('pengaduan')->name('show');
-        Route::post('/{pengaduan}', [KepalaDesaPengaduanController::class, 'store'])
-            ->whereNumber('pengaduan')
-            ->middleware('throttle:20,1')
-            ->name('arahan');
-    });
-    // Route::middleware('role:petugas')->group(function () {
+    // KEPALA DESA: arahan pengaduan.
+    Route::middleware('role:kepala_desa')
+        ->prefix('arahan-pengaduan')
+        ->name('kades.pengaduan.')
+        ->group(function () {
+            Route::get('/', [KepalaDesaPengaduanController::class, 'index'])
+                ->name('index');
 
-    // });
+            Route::get('/{pengaduan}', [KepalaDesaPengaduanController::class, 'show'])
+                ->whereNumber('pengaduan')
+                ->name('show');
+
+            Route::post('/{pengaduan}', [KepalaDesaPengaduanController::class, 'store'])
+                ->whereNumber('pengaduan')
+                ->middleware('throttle:20,1')
+                ->name('arahan');
+        });
 });
+
+
+// =====================================================
+// PROFILE
+// =====================================================
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/profile', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
+
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->name('profile.destroy');
 });
 
-// Halaman frontend persetujuan data penerima untuk Kepala Desa.
+
+// =====================================================
+// KEPALA DESA: PERSETUJUAN PENERIMA
+// =====================================================
+
 Route::get('/dashboard/persetujuan-penerima', function () {
     return view('pages.persetujuan.index');
 })->middleware(['auth', 'verified', 'role:kepala_desa'])
     ->name('persetujuan-penerima.page');
 
-Route::middleware('auth')->prefix('dashboard')->group(function () {
-    Route::resource('jenis-bantuan', JenisBantuanController::class)->except(['show']);
-});
 
-Route::middleware('auth')->prefix('api')->name('api.')->group(function () {
+// =====================================================
+// JENIS BANTUAN
+// =====================================================
 
-    // Kepala Desa: setujui / tolak data penerima
-    Route::middleware('role:kepala_desa')->prefix('persetujuan-penerima')->name('persetujuan.')->group(function () {
-        Route::get('/', [PenerimaPersetujuanController::class, 'index'])->name('index');
-
-        // Revisi dosen: persetujuan beberapa penerima sekaligus
-        Route::patch('/setujui-massal', [PenerimaPersetujuanController::class, 'setujuiMassal'])
-            ->name('setujui-massal');
-
-        Route::get('/{id}', [PenerimaPersetujuanController::class, 'show'])->name('show');
-        Route::patch('/{id}/setujui', [PenerimaPersetujuanController::class, 'setujui'])->name('setujui');
-        Route::patch('/{id}/tolak', [PenerimaPersetujuanController::class, 'tolak'])->name('tolak');
+Route::middleware('auth')
+    ->prefix('dashboard')
+    ->group(function () {
+        Route::resource('jenis-bantuan', JenisBantuanController::class)
+            ->except(['show']);
     });
 
-    Route::middleware('role:petugas')->group(function () {
-        Route::get('periode', [PeriodeController::class, 'index'])->name('periode.index');
-        Route::post('periode', [PeriodeController::class, 'store'])->name('periode.store');
-        Route::put('periode/{periode}', [PeriodeController::class, 'update'])->name('periode.update');
-        Route::delete('periode/{periode}', [PeriodeController::class, 'destroy'])->name('periode.destroy');
-    });
 
-    // Petugas Desa: daftar penyaluran + ubah status
-    Route::middleware('role:petugas')->prefix('penyaluran')->name('penyaluran.')->group(function () {
-        Route::get('/', [PenyaluranController::class, 'index'])->name('index');
-        Route::get('/pilihan', [PenyaluranTambahController::class, 'pilihan'])->name('pilihan');
-        Route::post('/', [PenyaluranTambahController::class, 'store'])->name('store');
-        Route::get('/{id}/riwayat', [PenyaluranController::class, 'riwayat'])->name('riwayat');
-        Route::get('/{id}', [PenyaluranController::class, 'show'])->name('show');
-        Route::patch('/{id}/status', [PenyaluranController::class, 'ubahStatus'])->name('status');
+// =====================================================
+// API
+// =====================================================
+
+Route::middleware('auth')
+    ->prefix('api')
+    ->name('api.')
+    ->group(function () {
+
+        // KEPALA DESA: persetujuan penerima.
+        Route::middleware('role:kepala_desa')
+            ->prefix('persetujuan-penerima')
+            ->name('persetujuan.')
+            ->group(function () {
+                Route::get('/', [PenerimaPersetujuanController::class, 'index'])
+                    ->name('index');
+
+                Route::patch('/setujui-massal', [
+                    PenerimaPersetujuanController::class,
+                    'setujuiMassal',
+                ])->name('setujui-massal');
+
+                Route::get('/{id}', [PenerimaPersetujuanController::class, 'show'])
+                    ->name('show');
+
+                Route::patch('/{id}/setujui', [
+                    PenerimaPersetujuanController::class,
+                    'setujui',
+                ])->name('setujui');
+
+                Route::patch('/{id}/tolak', [
+                    PenerimaPersetujuanController::class,
+                    'tolak',
+                ])->name('tolak');
+            });
+
+        // PETUGAS: pengelolaan periode.
+        Route::middleware('role:petugas')->group(function () {
+            Route::get('periode', [PeriodeController::class, 'index'])
+                ->name('periode.index');
+
+            Route::post('periode', [PeriodeController::class, 'store'])
+                ->name('periode.store');
+
+            Route::put('periode/{periode}', [PeriodeController::class, 'update'])
+                ->name('periode.update');
+
+            Route::delete('periode/{periode}', [PeriodeController::class, 'destroy'])
+                ->name('periode.destroy');
+        });
+
+        // PETUGAS: daftar penyaluran dan ubah status.
+        Route::middleware('role:petugas')
+            ->prefix('penyaluran')
+            ->name('penyaluran.')
+            ->group(function () {
+                Route::get('/', [PenyaluranController::class, 'index'])
+                    ->name('index');
+
+                Route::get('/pilihan', [PenyaluranTambahController::class, 'pilihan'])
+                    ->name('pilihan');
+
+                Route::post('/', [PenyaluranTambahController::class, 'store'])
+                    ->name('store');
+
+                Route::get('/{id}/riwayat', [PenyaluranController::class, 'riwayat'])
+                    ->name('riwayat');
+
+                Route::get('/{id}', [PenyaluranController::class, 'show'])
+                    ->name('show');
+
+                Route::patch('/{id}/status', [PenyaluranController::class, 'ubahStatus'])
+                    ->name('status');
+            });
     });
-});
 
 require __DIR__.'/auth.php';

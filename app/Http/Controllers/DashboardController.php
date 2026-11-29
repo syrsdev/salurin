@@ -19,6 +19,7 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+
         abort_unless(
             $user instanceof User && in_array($user->role, ['petugas', 'kepala_desa', 'admin'], true),
             403
@@ -31,12 +32,22 @@ class DashboardController extends Controller
         $wilayahId = $user->role === 'admin'
             ? null
             : ($user->id_wilayah === null ? null : (int) $user->id_wilayah);
-        abort_if($user->role !== 'admin' && $wilayahId === null, 403, 'Akun belum memiliki wilayah tugas.');
+
+        abort_if(
+            $user->role !== 'admin' && $wilayahId === null,
+            403,
+            'Akun belum memiliki wilayah tugas.'
+        );
 
         $wilayah = $wilayahId === null
             ? null
             : DB::table('wilayah')->where('id', $wilayahId)->first();
-        abort_if($wilayahId !== null && $wilayah === null, 403, 'Wilayah tugas tidak ditemukan.');
+
+        abort_if(
+            $wilayahId !== null && $wilayah === null,
+            403,
+            'Wilayah tugas tidak ditemukan.'
+        );
 
         $scopeName = $wilayah === null
             ? 'Seluruh wilayah'
@@ -45,6 +56,7 @@ class DashboardController extends Controller
                 $wilayah->rw ? 'RW '.$wilayah->rw : null,
                 $wilayah->rt ? 'RT '.$wilayah->rt : null,
             ]));
+
         $recipientStatusCounts = DB::table('penerima')
             ->when($wilayahId !== null, fn ($query) => $query->where('id_wilayah', $wilayahId))
             ->select('status_data')
@@ -59,6 +71,7 @@ class DashboardController extends Controller
         $rejectedRecipientsCount = $recipientStatusCounts->get('ditolak', 0);
 
         $today = today()->toDateString();
+
         $activePeriod = Periode::query()
             ->whereDate('tgl_mulai', '<=', $today)
             ->whereDate('tgl_selesai', '>=', $today)
@@ -71,9 +84,13 @@ class DashboardController extends Controller
                     $recipientQuery->where('id_wilayah', $wilayahId);
                 });
             });
+
         $totalDistributions = $activePeriod === null
             ? 0
-            : (clone $distributionQuery)->where('id_periode', $activePeriod->id)->count();
+            : (clone $distributionQuery)
+                ->where('id_periode', $activePeriod->id)
+                ->count();
+
         $paidDistributions = $activePeriod === null
             ? 0
             : (clone $distributionQuery)
@@ -83,9 +100,11 @@ class DashboardController extends Controller
 
         $complaintQuery = Pengaduan::query()
             ->when($wilayahId !== null, fn ($query) => $query->where('id_wilayah', $wilayahId));
+
         $waitingComplaints = (clone $complaintQuery)
             ->where('status_pengaduan', 'baru')
             ->count();
+
         $complaintsToday = (clone $complaintQuery)
             ->whereDate('tgl_pengaduan', $today)
             ->count();
@@ -122,6 +141,11 @@ class DashboardController extends Controller
                 ->limit(5)
                 ->get(['id', 'nama_lengkap', 'alamat']);
 
+            // Daftar periode untuk pilihan ekspor laporan PDF.
+            $data['reportPeriods'] = Periode::query()
+                ->orderByDesc('tgl_mulai')
+                ->get(['id', 'nama_periode', 'tgl_mulai', 'tgl_selesai']);
+
             return view('pages.dashboard.kepala-desa', $data);
         }
 
@@ -134,6 +158,7 @@ class DashboardController extends Controller
     private function recentActivities(?int $wilayahId, string $scopeName): Collection
     {
         $recipientIds = DB::table('penerima')->select('id');
+
         $distributionIds = DB::table('penyaluran')
             ->join('penerima', 'penyaluran.id_penerima', '=', 'penerima.id')
             ->select('penyaluran.id');
@@ -163,6 +188,7 @@ class DashboardController extends Controller
         $recipientNames = DB::table('penerima')
             ->whereIn('id', $audits->where('nama_tabel', 'penerima')->pluck('id_record')->unique())
             ->pluck('nama_lengkap', 'id');
+
         $distributions = Penyaluran::query()
             ->with(['penerima:id,nama_lengkap', 'jenisBantuan:id,nama_bantuan'])
             ->whereIn('id', $audits->where('nama_tabel', 'penyaluran')->pluck('id_record')->unique())
@@ -178,11 +204,14 @@ class DashboardController extends Controller
                     'disetujui' => 'Disetujui',
                     'ditolak' => 'Ditolak',
                 ][$newData['status_data'] ?? ''] ?? 'Diperbarui';
+
                 $name = $recipientNames->get($audit->id_record, 'Penerima');
 
                 return [
                     'waktu' => $audit->waktu,
-                    'title' => $audit->aksi === 'create' ? 'Data penerima ditambahkan' : 'Data penerima diperbarui',
+                    'title' => $audit->aksi === 'create'
+                        ? 'Data penerima ditambahkan'
+                        : 'Data penerima diperbarui',
                     'detail' => "{$name} · {$status}",
                     'area' => $scopeName,
                     'actor' => $audit->pengguna?->name ?? 'Sistem',
@@ -192,6 +221,7 @@ class DashboardController extends Controller
 
             $distribution = $distributions->get($audit->id_record);
             $status = Penyaluran::STATUS[$newData['status_penyaluran'] ?? ''] ?? 'Diperbarui';
+
             $detail = implode(' · ', array_filter([
                 $distribution?->penerima?->nama_lengkap,
                 $distribution?->jenisBantuan?->nama_bantuan,
@@ -200,8 +230,12 @@ class DashboardController extends Controller
 
             return [
                 'waktu' => $audit->waktu,
-                'title' => $audit->aksi === 'create' ? 'Penyaluran dicatat' : 'Status penyaluran diperbarui',
-                'detail' => $detail !== '' ? $detail : 'Perubahan penyaluran dicatat',
+                'title' => $audit->aksi === 'create'
+                    ? 'Penyaluran dicatat'
+                    : 'Status penyaluran diperbarui',
+                'detail' => $detail !== ''
+                    ? $detail
+                    : 'Perubahan penyaluran dicatat',
                 'area' => $scopeName,
                 'actor' => $audit->pengguna?->name ?? 'Sistem',
                 'status' => $status,
