@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\Api\PenerimaPersetujuanController;
@@ -93,12 +92,17 @@ Route::group([
                 ->name('show');
         });
 
-    // SCRUM-251: ekspor laporan penyaluran PDF.
+    // SCRUM-251 dan SCRUM-252: ekspor laporan PDF dan Excel.
     Route::middleware('role:kepala_desa')->group(function () {
         Route::get('/laporan-penyaluran/pdf', [
             LaporanPenyaluranController::class,
             'download',
         ])->name('laporan-penyaluran.pdf');
+
+        Route::get('/laporan-penyaluran/excel', [
+            LaporanPenyaluranController::class,
+            'exportExcel',
+        ])->name('laporan-penyaluran.excel');
     });
 
     // ADMIN: pengelolaan akun.
