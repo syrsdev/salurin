@@ -225,6 +225,49 @@
                             @endif
                         </div>
 
+                        @php
+                            $riwayatStatus = $auditRiwayat[$penyaluran->id] ?? collect();
+                        @endphp
+
+                        <div class="pt-5 mt-6 border-t border-slate-100">
+                            <h4 class="font-semibold text-slate-800">
+                                Riwayat Perubahan (Audit Trail)
+                            </h4>
+                            <p class="mt-1 text-xs text-slate-500">
+                                Kronologi perubahan status penyaluran bantuan ini.
+                            </p>
+
+                            @if ($riwayatStatus->isEmpty())
+                                <p class="mt-3 text-sm text-slate-500">
+                                    Belum ada riwayat perubahan yang tercatat.
+                                </p>
+                            @else
+                                <ol class="mt-4 space-y-3">
+                                    @foreach ($riwayatStatus as $riwayat)
+                                        <li class="flex gap-3">
+                                            <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600"></span>
+                                            <div>
+                                                <p class="text-sm font-medium text-slate-800">
+                                                    @if ($riwayat['statusLama'] !== null)
+                                                        {{ $riwayat['statusLama'] }} → {{ $riwayat['statusBaru'] }}
+                                                    @else
+                                                        Penyaluran dicatat dengan status {{ $riwayat['statusBaru'] }}
+                                                    @endif
+                                                </p>
+                                                <time class="mt-0.5 block text-xs text-slate-500">
+                                                    {{ $riwayat['waktu']?->format('d-m-Y H:i:s') }}
+                                                </time>
+                                                <p class="mt-1 text-xs text-slate-500">
+                                                    Dilakukan oleh:
+                                                    <span class="font-medium text-slate-700">{{ $riwayat['pengubah'] }}</span>
+                                                </p>
+                                            </div>
+                                        </li>
+                                    @endforeach
+                                </ol>
+                            @endif
+                        </div>
+
                         <div class="grid gap-3 pt-5 mt-5 border-t border-slate-100 sm:grid-cols-2">
 
                             <div>

@@ -22,7 +22,7 @@
         </div>
         <div class="rounded-xl border border-slate-200 bg-white p-4">
             <p class="text-xs text-slate-500">Dilakukan oleh</p>
-            <p class="mt-1 font-semibold text-slate-800">{{ $audit->pengguna?->name ?? 'Pengguna tidak tersedia' }}</p>
+            <p class="mt-1 font-semibold text-slate-800">{{ $audit->pengguna?->name ?? ($audit->id_pengguna === null ? 'Pelapor publik' : 'Pengguna tidak tersedia') }}</p>
         </div>
         <div class="rounded-xl border border-slate-200 bg-white p-4">
             <p class="text-xs text-slate-500">ID Audit</p>
