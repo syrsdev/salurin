@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Hash;
  * Data uji untuk Desa Sukamaju.
  * Aman dijalankan berulang kali (tidak membuat data ganda).
  *
- * Jalankan: php artisan db:seed --class=DemoBansosSeeder
+ * Dijalankan otomatis melalui DatabaseSeeder.
  */
 class DemoBansosSeeder extends Seeder
 {
