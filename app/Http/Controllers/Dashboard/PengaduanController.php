@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditTrail;
 use App\Models\Pengaduan;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -78,8 +79,15 @@ class PengaduanController extends Controller
                 ->firstOrFail();
 
             $waktuTanggapan = now();
+            $dataLama = [
+                'id_wilayah' => (int) $lockedPengaduan->id_wilayah,
+                'status_pengaduan' => $lockedPengaduan->status_pengaduan,
+                'tgl_tanggapan' => $lockedPengaduan->tgl_tanggapan
+                    ? (string) $lockedPengaduan->tgl_tanggapan
+                    : null,
+            ];
 
-            $lockedPengaduan->tanggapans()->create([
+            $tanggapan = $lockedPengaduan->tanggapans()->create([
                 'id_pengguna' => $user->id,
                 'isi_tanggapan' => $data['isi_tanggapan'],
                 'waktu' => $waktuTanggapan,
@@ -89,6 +97,19 @@ class PengaduanController extends Controller
                 'ditangani_oleh' => $user->id,
                 'status_pengaduan' => $data['status_pengaduan'],
                 'tgl_tanggapan' => $waktuTanggapan,
+            ]);
+
+            AuditTrail::catat('tanggapan', $tanggapan->id, 'create', null, [
+                'id_wilayah' => (int) $lockedPengaduan->id_wilayah,
+                'id_pengaduan' => $lockedPengaduan->id,
+                'isi_tanggapan' => $tanggapan->isi_tanggapan,
+            ]);
+
+            AuditTrail::catat('pengaduan', $lockedPengaduan->id, 'update', $dataLama, [
+                'id_wilayah' => (int) $lockedPengaduan->id_wilayah,
+                'ditangani_oleh' => $user->id,
+                'status_pengaduan' => $lockedPengaduan->status_pengaduan,
+                'tgl_tanggapan' => (string) $lockedPengaduan->tgl_tanggapan,
             ]);
         });
 

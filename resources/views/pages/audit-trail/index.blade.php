@@ -32,6 +32,71 @@
         </div>
     </section>
 
+    <section class="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+        aria-labelledby="export-report">
+        <div class="mb-4">
+            <h2 id="export-report" class="text-sm font-bold text-slate-900">
+                Ekspor Laporan Penyaluran
+            </h2>
+            <p class="mt-1 text-xs text-slate-500">
+                Pilih periode untuk mengunduh laporan penyaluran bantuan dalam format PDF atau Excel.
+            </p>
+        </div>
+
+        @if ($reportPeriods->isEmpty())
+            <p class="rounded-lg bg-amber-50 p-3 text-xs text-amber-700">
+                Belum ada periode yang tersedia untuk laporan.
+            </p>
+        @else
+            <form action="{{ route('laporan-penyaluran.pdf') }}" method="GET"
+                class="flex flex-col gap-3 sm:flex-row sm:items-end sm:flex-wrap">
+                <div class="w-full sm:max-w-md">
+                    <label for="periode_id" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                        Periode Penyaluran
+                    </label>
+                    <select
+                        name="periode_id"
+                        id="periode_id"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                        <option value="">Pilih periode</option>
+                        @foreach ($reportPeriods as $period)
+                            <option value="{{ $period->id }}">
+                                {{ $period->nama_periode }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <button type="submit"
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Unduh Laporan PDF
+                </button>
+
+                <button type="submit"
+                    formaction="{{ route('laporan-penyaluran.excel') }}"
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <path d="m8 13 2 3 2-3" />
+                        <path d="m8 16 2-3 2 3" />
+                    </svg>
+                    Unduh Laporan Excel
+                </button>
+            </form>
+        @endif
+    </section>
+
     <section class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <form method="GET" action="{{ route('audit-trail.index') }}"
             class="grid grid-cols-1 gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 xl:grid-cols-6">
@@ -97,7 +162,7 @@
                                 <p class="font-medium text-slate-800">{{ $audit->waktu?->format('d/m/Y') }}</p>
                                 <p class="mt-0.5 text-xs text-slate-500">{{ $audit->waktu?->format('H:i:s') }}</p>
                             </td>
-                            <td class="px-5 py-4 font-medium text-slate-700">{{ $audit->pengguna?->name ?? 'Pengguna tidak tersedia' }}</td>
+                            <td class="px-5 py-4 font-medium text-slate-700">{{ $audit->pengguna?->name ?? ($audit->id_pengguna === null ? 'Pelapor publik' : 'Pengguna tidak tersedia') }}</td>
                             <td class="px-5 py-4">
                                 <p class="font-semibold text-slate-800">{{ $tableLabels[$audit->nama_tabel] ?? $audit->nama_tabel }}</p>
                                 <p class="mt-0.5 text-xs text-slate-500">ID data: {{ $audit->id_record }}</p>

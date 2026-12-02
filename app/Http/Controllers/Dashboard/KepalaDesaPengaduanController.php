@@ -93,6 +93,7 @@ class KepalaDesaPengaduanController extends Controller
 
         DB::transaction(function () use ($request, $pengaduan, $data): void {
             $lama = [
+                'id_wilayah' => (int) $pengaduan->id_wilayah,
                 'status_pengaduan' => $pengaduan->status_pengaduan,
                 'tgl_tanggapan' => $pengaduan->tgl_tanggapan ? (string) $pengaduan->tgl_tanggapan : null,
             ];
@@ -109,11 +110,13 @@ class KepalaDesaPengaduanController extends Controller
             $pengaduan->save();
 
             AuditTrail::catat('tanggapan', $tanggapan->id, 'create', null, [
+                'id_wilayah' => (int) $pengaduan->id_wilayah,
                 'id_pengaduan' => $pengaduan->id,
                 'isi_tanggapan' => $data['isi_tanggapan'],
             ]);
 
             AuditTrail::catat('pengaduan', $pengaduan->id, 'update', $lama, [
+                'id_wilayah' => (int) $pengaduan->id_wilayah,
                 'status_pengaduan' => 'diproses',
                 'tgl_tanggapan' => (string) $pengaduan->tgl_tanggapan,
             ]);

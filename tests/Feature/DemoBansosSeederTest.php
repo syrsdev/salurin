@@ -44,3 +44,16 @@ it('seeds multiple assistance types and recipients without duplicates', function
         ->distinct()
         ->count('id_bantuan'))->toBe(3);
 });
+
+it('runs the demo seeder through the standard database seeder', function () {
+    $this->artisan('db:seed')->assertSuccessful();
+
+    $this->assertDatabaseHas('users', [
+        'email' => 'kades@sukamaju.test',
+        'role' => 'kepala_desa',
+    ]);
+    $this->assertDatabaseHas('penerima', [
+        'nik' => '3200000000000001',
+        'nama_lengkap' => 'Siti Aminah',
+    ]);
+});

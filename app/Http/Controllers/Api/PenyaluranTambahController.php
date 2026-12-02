@@ -32,7 +32,10 @@ class PenyaluranTambahController extends Controller
             $exists = Penyaluran::where('id_penerima', $data['id_penerima'])->where('id_bantuan', $data['id_bantuan'])->where('id_periode', $data['id_periode'])->exists();
             if ($exists) throw ValidationException::withMessages(['id_penerima' => 'Penyaluran untuk kombinasi penerima, bantuan, dan periode sudah ada.']);
             $p = Penyaluran::create(['id_penerima' => $data['id_penerima'], 'id_bantuan' => $data['id_bantuan'], 'id_periode' => $data['id_periode'], 'id_pengguna' => $request->user()->id, 'status_penyaluran' => 'terdaftar', 'catatan' => $data['catatan'] ?? null]);
-            AuditTrail::catat('penyaluran', $p->id, 'create', null, $p->toArray());
+            AuditTrail::catat('penyaluran', $p->id, 'create', null, array_merge(
+                $p->toArray(),
+                ['id_wilayah' => (int) $request->user()->id_wilayah]
+            ));
             return $p;
         });
         return response()->json(['message' => 'Penyaluran berhasil ditambahkan.', 'data' => $penyaluran], 201);
