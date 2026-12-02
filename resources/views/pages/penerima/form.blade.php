@@ -1,4 +1,3 @@
-```blade
 <x-dashboard-layout>
     @php
         $editing = isset($penerima) && $penerima->exists;

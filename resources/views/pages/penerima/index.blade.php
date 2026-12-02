@@ -1,4 +1,3 @@
-```blade
 <x-dashboard-layout>
     <x-slot name="title">Data Penerima</x-slot>
     <x-slot name="breadcrumb">Data Penerima</x-slot>
@@ -18,13 +17,13 @@
 
             @if (Route::has('penerima.create'))
                 <a href="{{ route('penerima.create') }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-800">
+                    class="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-blue-700 rounded-lg shadow-sm hover:bg-blue-800">
                     <span class="text-lg">+</span>
                     Tambah Penerima
                 </a>
             @else
                 <span
-                    class="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-300 px-5 py-3 text-sm font-semibold text-slate-600">
+                    class="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold rounded-lg cursor-not-allowed bg-slate-300 text-slate-600">
                     <span class="text-lg">+</span>
                     Tambah Penerima
                 </span>
@@ -33,24 +32,24 @@
 
         {{-- Notifikasi --}}
         @if (session('success'))
-            <div class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+            <div class="p-4 text-sm text-green-700 border border-green-200 rounded-lg bg-green-50">
                 {{ session('success') }}
             </div>
         @endif
 
         @if (session('error'))
-            <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <div class="p-4 text-sm text-red-700 border border-red-200 rounded-lg bg-red-50">
                 {{ session('error') }}
             </div>
         @endif
 
         {{-- Pencarian dan Filter --}}
-        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="p-5 bg-white border shadow-sm rounded-xl border-slate-200">
             <form action="{{ route('penerima.index') }}" method="GET"
                 class="grid grid-cols-1 gap-4 md:grid-cols-4">
 
                 <div class="md:col-span-2">
-                    <label for="search" class="mb-2 block text-sm font-medium text-slate-700">
+                    <label for="search" class="block mb-2 text-sm font-medium text-slate-700">
                         Cari Penerima
                     </label>
                     <input id="search" type="text" name="search"
@@ -60,7 +59,7 @@
                 </div>
 
                 <div>
-                    <label for="wilayah" class="mb-2 block text-sm font-medium text-slate-700">
+                    <label for="wilayah" class="block mb-2 text-sm font-medium text-slate-700">
                         Wilayah
                     </label>
                     <select id="wilayah" name="wilayah"
@@ -76,7 +75,7 @@
                 </div>
 
                 <div>
-                    <label for="status" class="mb-2 block text-sm font-medium text-slate-700">
+                    <label for="status" class="block mb-2 text-sm font-medium text-slate-700">
                         Status
                     </label>
                     <select id="status" name="status"
@@ -127,8 +126,8 @@
         </div>
 
         {{-- Tabel Data --}}
-        <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div class="border-b border-slate-200 px-5 py-4">
+        <div class="overflow-hidden bg-white border shadow-sm rounded-xl border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200">
                 <h2 class="font-semibold text-slate-900">
                     Daftar Penerima Bantuan
                 </h2>
@@ -139,14 +138,14 @@
 
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[750px] text-left text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                    <thead class="text-xs uppercase bg-slate-50 text-slate-500">
                         <tr>
                             <th class="px-5 py-4 font-semibold">No.</th>
                             <th class="px-5 py-4 font-semibold">NIK</th>
                             <th class="px-5 py-4 font-semibold">Nama Lengkap</th>
                             <th class="px-5 py-4 font-semibold">Wilayah</th>
                             <th class="px-5 py-4 font-semibold">Status</th>
-                            <th class="px-5 py-4 text-center font-semibold">Aksi</th>
+                            <th class="px-5 py-4 font-semibold text-center">Aksi</th>
                         </tr>
                     </thead>
 
@@ -187,11 +186,11 @@
                                     <div class="flex items-center justify-center gap-2">
                                         @if (Route::has('penerima.edit'))
                                             <a href="{{ route('penerima.edit', $item->id) }}"
-                                                class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                                                class="px-3 py-2 text-xs font-semibold text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-50">
                                                 Edit
                                             </a>
                                         @else
-                                            <span class="cursor-not-allowed rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-400">
+                                            <span class="px-3 py-2 text-xs border rounded-lg cursor-not-allowed border-slate-200 text-slate-400">
                                                 Edit
                                             </span>
                                         @endif
@@ -204,12 +203,12 @@
                                                 @method('DELETE')
 
                                                 <button type="submit"
-                                                    class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">
+                                                    class="px-3 py-2 text-xs font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50">
                                                     Hapus
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="cursor-not-allowed rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-400">
+                                            <span class="px-3 py-2 text-xs border rounded-lg cursor-not-allowed border-slate-200 text-slate-400">
                                                 Hapus
                                             </span>
                                         @endif
@@ -234,7 +233,7 @@
 
             {{-- Pagination --}}
             @if ($penerima->hasPages())
-                <div class="border-t border-slate-200 px-5 py-4">
+                <div class="px-5 py-4 border-t border-slate-200">
                     {{ $penerima->withQueryString()->links() }}
                 </div>
             @endif
