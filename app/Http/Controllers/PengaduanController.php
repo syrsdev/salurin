@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditTrail;
 use App\Models\Pengaduan;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -41,14 +42,27 @@ class PengaduanController extends Controller
         // Ulangi jika dua pengaduan masuk bersamaan dan kode bentrok
         for ($i = 0; $i < 3 && $pengaduan === null; $i++) {
             try {
-                $pengaduan = Pengaduan::create([
-                    'kode_tiket' => Pengaduan::buatKodeTiket(),
-                    'id_wilayah' => $data['id_wilayah'],
-                    'kategori' => $data['kategori'],
-                    'isi_pengaduan' => $data['isi_pengaduan'],
-                    'status_pengaduan' => 'baru',
-                    'tgl_pengaduan' => now(),
-                ]);
+                $pengaduan = DB::transaction(function () use ($data): Pengaduan {
+                    $pengaduan = Pengaduan::create([
+                        'kode_tiket' => Pengaduan::buatKodeTiket(),
+                        'id_wilayah' => $data['id_wilayah'],
+                        'kategori' => $data['kategori'],
+                        'isi_pengaduan' => $data['isi_pengaduan'],
+                        'status_pengaduan' => 'baru',
+                        'tgl_pengaduan' => now(),
+                    ]);
+
+                    AuditTrail::catat('pengaduan', $pengaduan->id, 'create', null, [
+                        'id_wilayah' => (int) $pengaduan->id_wilayah,
+                        'kode_tiket' => $pengaduan->kode_tiket,
+                        'kategori' => $pengaduan->kategori,
+                        'isi_pengaduan' => $pengaduan->isi_pengaduan,
+                        'status_pengaduan' => $pengaduan->status_pengaduan,
+                        'tgl_pengaduan' => (string) $pengaduan->tgl_pengaduan,
+                    ]);
+
+                    return $pengaduan;
+                });
             } catch (UniqueConstraintViolationException $e) {
                 // coba lagi dengan kode berikutnya
             }

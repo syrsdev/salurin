@@ -154,7 +154,7 @@ class PenyaluranController extends Controller
                     ]);
                 }
 
-                $lama = $penyaluran->only(self::KOLOM_AUDIT);
+                $lama = $this->auditSnapshot($penyaluran);
 
                 if ($request->hasFile('bukti_foto')) {
                     $path = $request->file('bukti_foto')->store('bukti-penyaluran', 'public');
@@ -179,7 +179,7 @@ class PenyaluranController extends Controller
                     $penyaluran->id,
                     'update',
                     $lama,
-                    $penyaluran->only(self::KOLOM_AUDIT)
+                    $this->auditSnapshot($penyaluran)
                 );
 
                 return $penyaluran;
@@ -217,5 +217,18 @@ class PenyaluranController extends Controller
         abort_if($user->id_wilayah === null, 403, 'Akun petugas belum memiliki wilayah tugas.');
 
         return (int) $user->id_wilayah;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function auditSnapshot(Penyaluran $penyaluran): array
+    {
+        $penyaluran->loadMissing('penerima:id,id_wilayah');
+
+        return array_merge(
+            $penyaluran->only(self::KOLOM_AUDIT),
+            ['id_wilayah' => (int) $penyaluran->penerima->id_wilayah]
+        );
     }
 }

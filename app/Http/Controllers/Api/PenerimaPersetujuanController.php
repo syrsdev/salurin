@@ -22,6 +22,7 @@ class PenerimaPersetujuanController extends Controller
         'alasan_penolakan',
         'tgl_disetujui',
         'disetujui_oleh',
+        'id_wilayah',
     ];
 
     public function index(Request $request): JsonResponse
