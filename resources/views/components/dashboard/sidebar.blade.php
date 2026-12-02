@@ -171,6 +171,21 @@
                     @endif
                 </a>
             @endif
+            @if (in_array(auth()->user()->role, ['petugas', 'kepala_desa'], true))
+                <a href="{{ route('dashboard.faq.index') }}" x-on:click="sidebarOpen = false" @class([
+                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold transition',
+                    'bg-blue-800 text-white shadow-sm' => request()->routeIs('dashboard.faq.*'),
+                    'text-blue-100 hover:bg-white/10 hover:text-white' => !request()->routeIs(
+                        'dashboard.faq.*'),
+                ]) @if (request()->routeIs('dashboard.faq.*')) aria-current="page" @endif>
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.8" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M8 9h8m-8 4h5m-8 8 3.5-3H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                    </svg>
+                    <span>Kelola FAQ Wilayah</span>
+                </a>
+            @endif
                 @if (auth()->user()->role == 'admin')
                     <a href="{{ route('akun.index') }}" x-on:click="sidebarOpen = false" @class([
                         'flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold transition',
@@ -194,6 +209,19 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Zm-3 9 2 2 4-4" />
                     </svg>
                     <span>Hak Akses</span>
+                </a>
+                <a href="{{ route('admin.dashboard.faq.index') }}" x-on:click="sidebarOpen = false" @class([
+                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold transition',
+                    'bg-blue-800 text-white shadow-sm' => request()->routeIs('admin.dashboard.faq.*'),
+                    'text-blue-100 hover:bg-white/10 hover:text-white' => !request()->routeIs(
+                        'admin.dashboard.faq.*'),
+                ]) @if (request()->routeIs('admin.dashboard.faq.*')) aria-current="page" @endif>
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.8" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M8 9h8m-8 4h5m-8 8 3.5-3H19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                    </svg>
+                    <span>Review FAQ</span>
                 </a>
             @endif
         </div>
