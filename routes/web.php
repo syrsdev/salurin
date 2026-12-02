@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AkunController;
 use App\Http\Controllers\Admin\DashboardAdminController;
 use App\Http\Controllers\Admin\FaqController as AdminFaqController;
+use App\Http\Controllers\Admin\WilayahController as AdminWilayahController;
 use App\Http\Controllers\Api\PenerimaPersetujuanController;
 use App\Http\Controllers\Api\PenyaluranController;
 use App\Http\Controllers\Api\PenyaluranTambahController;
@@ -187,6 +188,10 @@ Route::group([
                 ->whereNumber('user')
                 ->name('status');
         });
+
+    Route::middleware('role:admin')
+        ->resource('wilayah', AdminWilayahController::class)
+        ->except(['show']);
 
     // PETUGAS.
     Route::middleware('role:petugas')->group(function () {

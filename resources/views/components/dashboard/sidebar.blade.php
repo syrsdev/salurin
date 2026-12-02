@@ -209,6 +209,19 @@
                     </svg>
                     <span>Kelola Akun</span>
                 </a>
+                <a href="{{ route('wilayah.index') }}" x-on:click="sidebarOpen = false" @class([
+                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold transition',
+                    'bg-blue-800 text-white shadow-sm' => request()->routeIs('wilayah.*'),
+                    'text-blue-100 hover:bg-white/10 hover:text-white' => !request()->routeIs(
+                        'wilayah.*'),
+                ]) @if (request()->routeIs('wilayah.*')) aria-current="page" @endif>
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.8" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 10h18M5 10v9m4-9v9m6-9v9m4-9v9M3 21h18M12 3 3 8h18l-9-5Z" />
+                    </svg>
+                    <span>Kelola Wilayah</span>
+                </a>
                 <a href="{{ route('admin.dashboard.access') }}" x-on:click="sidebarOpen = false"
                     @class([
                         'flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold transition',
