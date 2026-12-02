@@ -20,23 +20,41 @@ class DemoBansosSeeder extends Seeder
 
         // 1. Wilayah
         DB::table('wilayah')->updateOrInsert(
-            ['kelurahan_desa' => 'Sukamaju'],
+            ['kelurahan_desa' => 'Siwalankerto'],
             [
-                'provinsi' => 'Jawa Barat',
-                'kabupaten_kota' => 'Kabupaten Contoh',
-                'kecamatan' => 'Kecamatan Contoh',
+                'provinsi' => 'Jawa Timur',
+                'kabupaten_kota' => 'Kota Surabaya',
+                'kecamatan' => 'Wonocolo',
                 'rw' => '01',
                 'rt' => '01',
                 'created_at' => $now,
                 'updated_at' => $now,
             ]
         );
-        $wilayahId = DB::table('wilayah')->where('kelurahan_desa', 'Sukamaju')->value('id');
+        $wilayahId = DB::table('wilayah')->where('kelurahan_desa', 'Siwalankerto')->value('id');
+        
+        DB::table('wilayah')->updateOrInsert(
+            ['kelurahan_desa' => 'Songgokerto '],
+            [
+                'provinsi' => 'Jawa Timur',
+                'kabupaten_kota' => 'Kota Batu',
+                'kecamatan' => 'Batu',
+                'rw' => '01',
+                'rt' => '01',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]
+        );
+        $wilayahId2 = DB::table('wilayah')->where('kelurahan_desa', 'Songgokerto')->value('id');
 
         // 2. Akun uji (password: password123)
         $akun = [
-            ['name' => 'Kepala Desa Sukamaju', 'email' => 'kades@sukamaju.test',   'role' => 'kepala_desa'],
-            ['name' => 'Petugas Desa Sukamaju', 'email' => 'petugas@sukamaju.test', 'role' => 'petugas'],
+            ['name' => 'Solikin', 'email' => 'kades@gmail.com',   'role' => 'kepala_desa'],
+            ['name' => 'anis', 'email' => 'petugas@gmail.com', 'role' => 'petugas'],
+        ];
+        $akun2 = [
+            ['name' => 'Wawan', 'email' => 'kades2@gmail.com',   'role' => 'kepala_desa'],
+            ['name' => 'Rudi', 'email' => 'petugas2@gmail.com', 'role' => 'petugas'],
         ];
 
         foreach ($akun as $a) {
@@ -44,9 +62,22 @@ class DemoBansosSeeder extends Seeder
                 ['email' => $a['email']],
                 [
                     'name' => $a['name'],
-                    'password' => Hash::make('password123'),
+                    'password' => Hash::make('password'),
                     'role' => $a['role'],
                     'id_wilayah' => $wilayahId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]
+            );
+        }
+        foreach ($akun2 as $a) {
+            DB::table('users')->updateOrInsert(
+                ['email' => $a['email']],
+                [
+                    'name' => $a['name'],
+                    'password' => Hash::make('password'),
+                    'role' => $a['role'],
+                    'id_wilayah' => $wilayahId2,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ]
@@ -66,8 +97,8 @@ class DemoBansosSeeder extends Seeder
             ]
         );
 
-        $kadesId = DB::table('users')->where('email', 'kades@sukamaju.test')->value('id');
-        $petugasId = DB::table('users')->where('email', 'petugas@sukamaju.test')->value('id');
+        $kadesId = DB::table('users')->where('email', 'kades@gmail.com')->value('id');
+        $petugasId = DB::table('users')->where('email', 'petugas@gmail.com')->value('id');
 
         // 3. Jenis bantuan & periode
         $jenisBantuan = [
@@ -75,6 +106,11 @@ class DemoBansosSeeder extends Seeder
                 'nama_bantuan' => 'Bantuan Langsung Tunai Desa',
                 'nominal' => 300000,
                 'deskripsi' => 'Bantuan tunai untuk keluarga kurang mampu (data uji).',
+            ],
+            [
+                'nama_bantuan' => 'Program Keluarga Harapan (PKH)',
+                'nominal' => 500000,
+                'deskripsi' => 'bantuan sosial tunai bersyarat dari pemerintah Indonesia yang dikelola oleh Kementerian Sosial (Kemensos) untuk keluarga miskin dan rentan',
             ],
             [
                 'nama_bantuan' => 'Bantuan Pangan Desa',
