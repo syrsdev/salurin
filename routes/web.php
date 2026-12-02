@@ -1,21 +1,25 @@
 <?php
 
+use App\Http\Controllers\Admin\AkunController;
+use App\Http\Controllers\Admin\DashboardAdminController;
+use App\Http\Controllers\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Api\PenerimaPersetujuanController;
 use App\Http\Controllers\Api\PenyaluranController;
 use App\Http\Controllers\Api\PenyaluranTambahController;
 use App\Http\Controllers\Api\PeriodeController;
 use App\Http\Controllers\CekStatusBantuanController;
-use App\Http\Controllers\Dashboard\PengaduanController as DashboardPengaduanController;
 use App\Http\Controllers\Dashboard\AuditTrailController;
+use App\Http\Controllers\Dashboard\FaqController as DashboardFaqController;
 use App\Http\Controllers\Dashboard\KepalaDesaPengaduanController;
 use App\Http\Controllers\Dashboard\LaporanPenyaluranController;
+use App\Http\Controllers\Dashboard\PengaduanController as DashboardPengaduanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JenisBantuanController;
 use App\Http\Controllers\PenerimaController;
 use App\Http\Controllers\PengaduanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicDashboardController;
-use App\Http\Controllers\Admin\AkunController;
+use App\Http\Controllers\PublicFaqController;
 use Illuminate\Support\Facades\Route;
 
 // Route::get('/', function () {
@@ -40,6 +44,13 @@ Route::get('/pengaduan/cari', [PengaduanController::class, 'cari'])
 Route::get('/', [PublicDashboardController::class, 'index'])
     ->name('transparansi');
 
+Route::get('/faq', [PublicFaqController::class, 'index'])
+    ->name('faq.index');
+
+Route::post('/faq/pertanyaan', [PublicFaqController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('faq.requests.store');
+
 Route::get('/cek-status-bantuan', [CekStatusBantuanController::class, 'index'])
     ->name('cek-status-bantuan.index');
 
@@ -49,7 +60,6 @@ Route::post('/cek-status-bantuan/cari', [CekStatusBantuanController::class, 'car
 
 Route::get('/pengaduan/sukses/{kode}', [PengaduanController::class, 'sukses'])
     ->name('pengaduan.sukses');
-
 
 // =====================================================
 // DASHBOARD
@@ -69,14 +79,60 @@ Route::group([
         ->name('admin.dashboard.')
         ->group(function () {
             Route::get('/akun/{user}', [
-                \App\Http\Controllers\Admin\DashboardAdminController::class,
+                DashboardAdminController::class,
                 'show',
             ])->whereNumber('user')->name('accounts.show');
 
             Route::get('/hak-akses', [
-                \App\Http\Controllers\Admin\DashboardAdminController::class,
+                DashboardAdminController::class,
                 'access',
             ])->name('access');
+        });
+
+    Route::middleware('role:admin')
+        ->prefix('admin/faq')
+        ->name('admin.dashboard.faq.')
+        ->group(function () {
+            Route::get('/', [AdminFaqController::class, 'index'])
+                ->name('index');
+
+            Route::post('/', [AdminFaqController::class, 'store'])
+                ->name('store');
+
+            Route::put('/{faq}', [AdminFaqController::class, 'update'])
+                ->whereNumber('faq')
+                ->name('update');
+
+            Route::patch('/{faq}/publish', [AdminFaqController::class, 'publish'])
+                ->whereNumber('faq')
+                ->name('publish');
+
+            Route::patch('/{faq}/return', [AdminFaqController::class, 'returnForRevision'])
+                ->whereNumber('faq')
+                ->name('return');
+        });
+
+    Route::middleware('role:petugas,kepala_desa')
+        ->prefix('faq')
+        ->name('dashboard.faq.')
+        ->group(function () {
+            Route::get('/', [DashboardFaqController::class, 'index'])
+                ->name('index');
+
+            Route::post('/', [DashboardFaqController::class, 'store'])
+                ->name('store');
+
+            Route::put('/{faq}', [DashboardFaqController::class, 'update'])
+                ->whereNumber('faq')
+                ->name('update');
+
+            Route::post('/{faq}/submit', [DashboardFaqController::class, 'submit'])
+                ->whereNumber('faq')
+                ->name('submit');
+
+            Route::patch('/{faq}/answer', [DashboardFaqController::class, 'answer'])
+                ->whereNumber('faq')
+                ->name('answer');
         });
 
     // KEPALA DESA: audit trail.
@@ -188,7 +244,6 @@ Route::group([
         });
 });
 
-
 // =====================================================
 // PROFILE
 // =====================================================
@@ -204,7 +259,6 @@ Route::middleware('auth')->group(function () {
         ->name('profile.destroy');
 });
 
-
 // =====================================================
 // KEPALA DESA: PERSETUJUAN PENERIMA
 // =====================================================
@@ -213,7 +267,6 @@ Route::get('/dashboard/persetujuan-penerima', function () {
     return view('pages.persetujuan.index');
 })->middleware(['auth', 'verified', 'role:kepala_desa'])
     ->name('persetujuan-penerima.page');
-
 
 // =====================================================
 // JENIS BANTUAN
@@ -225,7 +278,6 @@ Route::middleware('auth')
         Route::resource('jenis-bantuan', JenisBantuanController::class)
             ->except(['show']);
     });
-
 
 // =====================================================
 // API
