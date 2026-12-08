@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * Data demo operasional Salurin.
  *
  * Menyiapkan 10 wilayah, 10 akun Petugas, 10 akun Kepala Desa,
- * 1 akun Admin, 6 jenis bantuan, 3 periode, 50 penerima,
+ * 1 akun Admin, 6 jenis bantuan, 3 periode, 200 penerima (20 per wilayah),
  * penyaluran untuk penerima yang disetujui, dan 5 pengaduan.
  *
  * Aman dijalankan berulang kali untuk data demo yang dikelola seeder.
@@ -158,43 +158,50 @@ class DemoBansosSeeder extends Seeder
                     ->where('nama_periode', $periode['nama_periode'])->value('id');
             }
 
-            // 5. Lima puluh penerima, lima orang di setiap wilayah.
-            $namaPenerima = [
-                ['Siti Aminah', 'Budi Santoso', 'Ratna Wulandari', 'Agus Prasetyo', 'Dewi Lestari'],
-                ['Hendra Gunawan', 'Nurhayati', 'Eko Saputra', 'Lina Marlina', 'Dedi Kurniawan'],
-                ['Rina Anggraini', 'Fajar Maulana', 'Sri Wahyuni', 'Yusuf Setiawan', 'Mila Puspita'],
-                ['Tono Wijaya', 'Nani Suryani', 'Rudi Hartono', 'Fitri Handayani', 'Arif Rahman'],
-                ['Indah Permata', 'Joko Susilo', 'Wati Lestari', 'Agus Salim', 'Dian Safitri'],
-                ['Slamet Riyadi', 'Putri Amelia', 'Rizal Firmansyah', 'Yuni Astuti', 'Dimas Prakoso'],
-                ['Mariam', 'Asep Hidayat', 'Nia Kurniasih', 'Teguh Prabowo', 'Lilis Setyaningrum'],
-                ['Wahyu Nugroho', 'Sari Puspita', 'Darto', 'Nurlaila', 'Rangga Saputra'],
-                ['Tatik Suprihatin', 'Bambang Irawan', 'Mega Oktavia', 'Feri Kurnia', 'Rosa Amelia'],
-                ['Sukardi', 'Yulia Rahma', 'Doni Hermawan', 'Euis Komariah', 'Ahmad Fauzi'],
+            // 5. Dua ratus penerima, dua puluh orang di setiap wilayah.
+            // Kombinasi nama dibuat berbeda antarwilayah untuk memudahkan demo.
+            $namaDepan = [
+                'Siti', 'Budi', 'Ratna', 'Agus', 'Dewi',
+                'Hendra', 'Nurhayati', 'Eko', 'Lina', 'Dedi',
+                'Rina', 'Fajar', 'Sri', 'Yusuf', 'Mila',
+                'Tono', 'Nani', 'Rudi', 'Fitri', 'Arif',
+            ];
+            $namaBelakang = [
+                'Aminah', 'Santoso', 'Wulandari', 'Prasetyo', 'Lestari',
+                'Gunawan', 'Marlina', 'Saputra', 'Kurniawan', 'Anggraini',
+                'Maulana', 'Wahyuni', 'Setiawan', 'Puspita', 'Wijaya',
+                'Suryani', 'Hartono', 'Handayani', 'Rahman', 'Permata',
             ];
             $alamat = ['Dusun Utara RT 01 RW 01', 'Dusun Selatan RT 02 RW 01', 'Kampung Tengah RT 03 RW 02', 'Jalan Melati RT 01 RW 03', 'Jalan Mawar RT 02 RW 03'];
-            $statusPerWilayah = ['menunggu', 'disetujui', 'disetujui', 'ditolak', 'menunggu'];
-            // Tiga penerima pertama di wilayah pertama dibuat disetujui untuk
-            // mempertahankan skenario uji penyaluran dari seeder versi sebelumnya.
-            $statusWilayahPertama = ['disetujui', 'disetujui', 'disetujui', 'ditolak', 'menunggu'];
+            // Setiap wilayah memiliki 12 penerima disetujui, 4 menunggu,
+            // dan 4 ditolak. Urutan status digeser antarwilayah agar demo bervariasi.
+            $statusPola = [
+                'disetujui', 'disetujui', 'disetujui', 'disetujui',
+                'disetujui', 'disetujui', 'disetujui', 'disetujui',
+                'disetujui', 'disetujui', 'disetujui', 'disetujui',
+                'menunggu', 'menunggu', 'menunggu', 'menunggu',
+                'ditolak', 'ditolak', 'ditolak', 'ditolak',
+            ];
             $penerimaIds = [];
             $penyaluranIds = [];
             $urutanPenerima = 0;
 
             foreach ($wilayahIds as $nomorWilayah => $wilayahId) {
-                foreach ($namaPenerima[$nomorWilayah - 1] as $index => $nama) {
+                for ($index = 0; $index < 20; $index++) {
                     $urutanPenerima++;
+                    $nama = $namaDepan[$index] . ' ' .
+                        $namaBelakang[($index + (($nomorWilayah - 1) * 2)) % count($namaBelakang)];
                     $nik = $urutanPenerima <= 6
                         ? '320000000000000' . $urutanPenerima
                         : '3578' . str_pad((string) ($urutanPenerima - 6), 12, '0', STR_PAD_LEFT);
                     $noKk = '3578' . str_pad((string) (900000000 + $urutanPenerima), 12, '0', STR_PAD_LEFT);
-                    $statusData = $nomorWilayah === 1
-                        ? $statusWilayahPertama[$index]
-                        : $statusPerWilayah[$index];
+                    $statusIndex = ($index + (($nomorWilayah - 1) * 2)) % count($statusPola);
+                    $statusData = $statusPola[$statusIndex];
                     $disetujui = $statusData === 'disetujui';
                     $penerimaValues = [
                         'no_kk' => $noKk,
                         'nama_lengkap' => $nama,
-                        'alamat' => $alamat[$index],
+                        'alamat' => $alamat[$index % count($alamat)],
                         'tanggal_lahir' => sprintf('%04d-%02d-%02d', 1958 + (($urutanPenerima * 3) % 40), (($urutanPenerima - 1) % 12) + 1, (($urutanPenerima - 1) % 27) + 1),
                         'status_data' => $statusData,
                         'tgl_disetujui' => $disetujui ? $now : null,
