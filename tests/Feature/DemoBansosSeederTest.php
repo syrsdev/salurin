@@ -42,7 +42,35 @@ it('seeds multiple assistance types and recipients without duplicates', function
     expect(DB::table('penyaluran')
         ->whereIn('id_penerima', $recipientIds)
         ->distinct()
-        ->count('id_bantuan'))->toBe(3);
+        ->count('id_bantuan'))->toBe(6);
+
+    expect(DB::table('penyaluran')
+        ->whereIn('id_penerima', $recipientIds)
+        ->count())->toBe(12);
+});
+
+it('distributes demo payouts across every region assistance and period combination', function () {
+    app(DemoBansosSeeder::class)->run();
+
+    $wilayahIds = DB::table('wilayah')->pluck('id');
+    $periodeIds = DB::table('periode')->pluck('id');
+    $bantuanIds = DB::table('jenis_bantuan')->pluck('id');
+
+    foreach ($wilayahIds as $wilayahId) {
+        foreach ($periodeIds as $periodeId) {
+            foreach ($bantuanIds as $bantuanId) {
+                $count = DB::table('penyaluran as ps')
+                    ->join('penerima as p', 'p.id', '=', 'ps.id_penerima')
+                    ->where('p.id_wilayah', $wilayahId)
+                    ->where('p.status_data', 'disetujui')
+                    ->where('ps.id_periode', $periodeId)
+                    ->where('ps.id_bantuan', $bantuanId)
+                    ->count();
+
+                expect($count)->toBe(1);
+            }
+        }
+    }
 });
 
 it('runs the demo seeder through the standard database seeder', function () {
