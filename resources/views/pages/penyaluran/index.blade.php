@@ -7,46 +7,46 @@
 
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Ruang kerja Petugas Desa</p>
+                <p class="text-xs font-semibold tracking-wider text-blue-700 uppercase">Ruang kerja Petugas Desa</p>
                 <h1 id="page-title" class="mt-1 text-2xl font-bold text-slate-900">Daftar Penyaluran Bantuan</h1>
                 <p id="page-description" class="mt-1 text-sm text-slate-500">Pantau perkembangan penyaluran bantuan di
                     wilayah tugas.</p>
             </div>
-            <a href="{{ route('periode.page') }}" class="rounded-lg border border-blue-300 px-4 py-2 text-sm font-semibold text-blue-700">Kelola Periode</a>
-            @if(empty($penyaluranId))<button type="button" id="tambah-buka" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">+ Tambah Penyaluran</button>@endif
+            <a href="{{ route('periode.page') }}" class="px-4 py-2 text-sm font-semibold text-blue-700 border border-blue-300 rounded-lg">Kelola Periode</a>
+            @if(empty($penyaluranId))<button type="button" id="tambah-buka" class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg">+ Tambah Penyaluran</button>@endif
             <button type="button" id="reload-button"
-                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                class="px-4 py-2 text-sm font-semibold bg-white border rounded-lg border-slate-300 text-slate-700 hover:bg-slate-50">
                 Muat ulang
             </button>
         </div>
 
-        <div id="page-alert" class="hidden rounded-lg border p-3 text-sm" role="status" aria-live="polite"></div>
+        <div id="page-alert" class="hidden p-3 text-sm border rounded-lg" role="status" aria-live="polite"></div>
 
-        <div id="penyaluran-tambah-panel" class="hidden rounded-xl border bg-white p-5 shadow-sm space-y-4">
-            <h2 class="font-bold text-lg">Tambah Penyaluran Bantuan</h2>
+        <div id="penyaluran-tambah-panel" class="hidden p-5 space-y-4 bg-white border shadow-sm rounded-xl">
+            <h2 class="text-lg font-bold">Tambah Penyaluran Bantuan</h2>
             <form id="penyaluran-tambah-form" class="grid gap-3 md:grid-cols-2">
-                <label class="text-sm">Penerima disetujui<select id="tambah-penerima" required class="mt-1 w-full rounded-lg border p-2"></select></label>
-                <label class="text-sm">Jenis bantuan<select id="tambah-bantuan" required class="mt-1 w-full rounded-lg border p-2"></select></label>
-                <label class="text-sm">Periode<select id="tambah-periode" required class="mt-1 w-full rounded-lg border p-2"></select></label>
-                <label class="text-sm">Catatan (opsional)<input id="tambah-catatan" maxlength="1000" class="mt-1 w-full rounded-lg border p-2"></label>
-                <div class="md:col-span-2 flex gap-2"><button class="rounded-lg bg-blue-700 px-4 py-2 text-white">Simpan Penyaluran</button><button type="button" id="tambah-batal" class="rounded-lg border px-4 py-2">Batal</button></div>
+                <label class="text-sm">Penerima disetujui<select id="tambah-penerima" required class="w-full p-2 mt-1 border rounded-lg"></select></label>
+                <label class="text-sm">Jenis bantuan<select id="tambah-bantuan" required class="w-full p-2 mt-1 border rounded-lg"></select></label>
+                <label class="text-sm">Periode<select id="tambah-periode" required class="w-full p-2 mt-1 border rounded-lg"></select></label>
+                <label class="text-sm">Catatan (opsional)<input id="tambah-catatan" maxlength="1000" class="w-full p-2 mt-1 border rounded-lg"></label>
+                <div class="flex gap-2 md:col-span-2"><button class="px-4 py-2 text-white bg-blue-700 rounded-lg">Simpan Penyaluran</button><button type="button" id="tambah-batal" class="px-4 py-2 border rounded-lg">Batal</button></div>
             </form>
             <p id="tambah-pesan" class="text-sm" role="status"></p>
         </div>
         <section id="list-section" class="space-y-4">
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="overflow-hidden bg-white border shadow-sm rounded-xl border-slate-200">
                 <div class="grid gap-3 border-b border-slate-100 p-4 md:grid-cols-[1fr_220px_auto] md:items-end">
                     <div>
-                        <label for="search-input" class="mb-1 block text-xs font-semibold text-slate-600">Cari nama
+                        <label for="search-input" class="block mb-1 text-xs font-semibold text-slate-600">Cari nama
                             penerima atau NIK</label>
                         <input id="search-input" type="search" maxlength="100" placeholder="Masukkan nama atau NIK"
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:ring-blue-600">
+                            class="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:border-blue-600 focus:ring-blue-600">
                     </div>
                     <div>
-                        <label for="status-filter" class="mb-1 block text-xs font-semibold text-slate-600">Status
+                        <label for="status-filter" class="block mb-1 text-xs font-semibold text-slate-600">Status
                             penyaluran</label>
                         <select id="status-filter"
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:ring-blue-600">
+                            class="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:border-blue-600 focus:ring-blue-600">
                             <option value="">Semua status</option>
                             <option value="terdaftar">Terdaftar</option>
                             <option value="diverifikasi">Diverifikasi</option>
@@ -56,9 +56,9 @@
                     </div>
                     <div class="flex gap-2">
                         <button type="button" id="search-button"
-                            class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Cari</button>
+                            class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800">Cari</button>
                         <button type="button" id="reset-button"
-                            class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Reset</button>
+                            class="px-3 py-2 text-sm font-semibold border rounded-lg border-slate-300 text-slate-600 hover:bg-slate-50">Reset</button>
                     </div>
                 </div>
 
@@ -67,11 +67,11 @@
                     <p id="page-counter" class="text-xs font-medium text-slate-500"></p>
                 </div>
                 <div id="list-container" class="grid gap-3 px-4 pb-4" aria-live="polite">
-                    <div class="rounded-lg border border-slate-200 p-6 text-center text-sm text-slate-500">Memuat
+                    <div class="p-6 text-sm text-center border rounded-lg border-slate-200 text-slate-500">Memuat
                         data...</div>
                 </div>
                 <div
-                    class="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    class="flex flex-col gap-3 px-4 py-4 border-t border-slate-100 sm:flex-row sm:items-center sm:justify-between">
                     <p id="pagination-info" class="text-xs text-slate-500"></p>
                     <nav id="pagination" class="flex flex-wrap items-center gap-1" aria-label="Navigasi halaman"></nav>
                 </div>
@@ -84,7 +84,7 @@
                 <span aria-hidden="true">←</span> Kembali ke daftar penyaluran
             </a>
             <div id="detail-container" class="space-y-4">
-                <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Memuat
+                <div class="p-8 text-sm text-center bg-white border rounded-xl border-slate-200 text-slate-500">Memuat
                     detail...</div>
             </div>
         </section>
@@ -92,37 +92,37 @@
 
     <div id="status-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/50 p-4"
         role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
-        <form id="status-form" class="w-full max-w-lg rounded-xl bg-white shadow-xl">
-            <div class="border-b border-slate-200 px-5 py-4">
+        <form id="status-form" class="w-full max-w-lg bg-white shadow-xl rounded-xl">
+            <div class="px-5 py-4 border-b border-slate-200">
                 <h2 id="status-modal-title" class="text-lg font-bold text-slate-900">Ubah Status Penyaluran</h2>
                 <p class="mt-1 text-sm text-slate-500">Perbarui tahap penyaluran bantuan penerima.</p>
             </div>
-            <div class="space-y-4 p-5">
+            <div class="p-5 space-y-4">
                 <div>
-                    <label for="status-value" class="mb-1 block text-sm font-semibold text-slate-700">Status
+                    <label for="status-value" class="block mb-1 text-sm font-semibold text-slate-700">Status
                         penyaluran</label>
                     <select id="status-value" required
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:ring-blue-600">
+                        class="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:border-blue-600 focus:ring-blue-600">
                         <option value="terdaftar">Terdaftar</option>
                         <option value="diverifikasi">Diverifikasi</option>
                         <option value="dijadwalkan">Dijadwalkan</option>
                         <option value="cair">Cair</option>
                     </select>
                 </div>
-                <div>
-                    <label for="date-value" class="mb-1 block text-sm font-semibold text-slate-700">Tanggal penyaluran
-                        (opsional)</label>
+                <div id="date-field" class="hidden">
+                    <label for="date-value" class="block mb-1 text-sm font-semibold text-slate-700">Tanggal penyaluran
+                        <span class="text-red-600">*</span></label>
                     <input id="date-value" type="date"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:ring-blue-600">
+                        class="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:border-blue-600 focus:ring-blue-600">
                 </div>
                 <div>
-                    <label for="note-value" class="mb-1 block text-sm font-semibold text-slate-700">Catatan
+                    <label for="note-value" class="block mb-1 text-sm font-semibold text-slate-700">Catatan
                         (opsional)</label>
                     <textarea id="note-value" rows="3" maxlength="1000" placeholder="Tambahkan catatan perubahan status..."
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:ring-blue-600"></textarea>
+                        class="w-full px-3 py-2 text-sm border rounded-lg border-slate-300 focus:border-blue-600 focus:ring-blue-600"></textarea>
                 </div>
                 <div id="proof-field" class="hidden">
-                    <label for="proof-image" class="mb-1 block text-sm font-semibold text-slate-700">Bukti foto
+                    <label for="proof-image" class="block mb-1 text-sm font-semibold text-slate-700">Bukti foto
                         pencairan</label>
                     <input id="proof-image" type="file" accept="image/jpeg,image/png,image/webp"
                         class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:font-semibold file:text-blue-700">
@@ -131,11 +131,11 @@
                 </div>
                 <p id="form-error" class="hidden text-sm text-red-700" role="alert"></p>
             </div>
-            <div class="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+            <div class="flex justify-end gap-2 px-5 py-4 border-t border-slate-100">
                 <button type="button" id="cancel-status"
-                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+                    class="px-4 py-2 text-sm font-semibold border rounded-lg border-slate-300 text-slate-700 hover:bg-slate-50">Batal</button>
                 <button type="submit" id="save-status"
-                    class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Simpan
+                    class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800">Simpan
                     perubahan</button>
             </div>
         </form>
@@ -315,19 +315,19 @@
                         'rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:shadow-sm sm:p-5';
                     card.innerHTML = `
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div class="min-w-0 flex-1">
+                            <div class="flex-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h2 class="text-base font-bold text-slate-900">${escapeHtml(recipient.nama_lengkap || 'Nama penerima tidak tersedia')}</h2>
                                     <span class="rounded-full px-2.5 py-1 text-[10px] font-semibold ${badgeFor(item.status_penyaluran)}">${escapeHtml(labelFor(item.status_penyaluran))}</span>
                                 </div>
-                                <div class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                                <div class="grid gap-3 mt-3 text-sm sm:grid-cols-3">
                                     <div><p class="text-xs text-slate-500">NIK</p><p class="mt-1 font-mono text-slate-700">${escapeHtml(maskNik(recipient.nik))}</p></div>
                                     <div><p class="text-xs text-slate-500">ID penyaluran</p><p class="mt-1 text-slate-700">#${Number(item.id)}</p></div>
                                     <div><p class="text-xs text-slate-500">Tanggal penyaluran</p><p class="mt-1 text-slate-700">${escapeHtml(formatDate(item.tgl_penyaluran))}</p></div>
                                 </div>
                             </div>
                             <a href="/dashboard/penyaluran/${Number(item.id)}"
-                                class="inline-flex shrink-0 items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800">Lihat detail</a>
+                                class="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg shrink-0 hover:bg-blue-800">Lihat detail</a>
                         </div>`;
                     container.append(card);
                 });
@@ -337,7 +337,7 @@
                 page = Math.max(1, nextPage);
                 clearAlert();
                 $('list-container').innerHTML =
-                    '<div class="rounded-lg border border-slate-200 p-6 text-center text-sm text-slate-500">Memuat data...</div>';
+                    '<div class="p-6 text-sm text-center border rounded-lg border-slate-200 text-slate-500">Memuat data...</div>';
                 const params = new URLSearchParams({
                     page: String(page)
                 });
@@ -379,12 +379,12 @@
                 );
 
                 return `
-        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section class="p-5 bg-white border shadow-sm rounded-xl border-slate-200">
             <h2 class="text-base font-bold text-slate-900">
                 Garis Waktu Penyaluran
             </h2>
 
-            <ol class="mt-6 grid gap-4 sm:grid-cols-4">
+            <ol class="grid gap-4 mt-6 sm:grid-cols-4">
                 ${statuses.map((step, index) => {
                     const done = activeIndex >= index;
                     const date = dates[step.key];
@@ -416,7 +416,7 @@
             async function loadDetail(id) {
                 clearAlert();
                 $('detail-container').innerHTML =
-                    '<div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Memuat detail...</div>';
+                    '<div class="p-8 text-sm text-center bg-white border rounded-xl border-slate-200 text-slate-500">Memuat detail...</div>';
                 try {
                     const result = await api(`${apiBase}/${encodeURIComponent(id)}`);
                     activeRecord = result.data;
@@ -428,37 +428,37 @@
                     $('page-title').textContent = `Detail Penyaluran #${item.id}`;
                     $('page-description').textContent = 'Informasi penerima dan perkembangan penyaluran bantuan.';
                     $('detail-container').innerHTML = `
-                        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <section class="p-5 bg-white border shadow-sm rounded-xl border-slate-200">
                             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                <div><p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Informasi penerima</p>
+                                <div><p class="text-xs font-semibold tracking-wider text-blue-700 uppercase">Informasi penerima</p>
                                 <h2 class="mt-1 text-xl font-bold text-slate-900">${escapeHtml(recipient.nama_lengkap || 'Nama tidak tersedia')}</h2>
                                 <p class="mt-1 font-mono text-sm text-slate-500">NIK ${escapeHtml(maskNik(recipient.nik))}</p></div>
                                 <span class="w-fit rounded-full px-3 py-1 text-xs font-semibold ${badgeFor(item.status_penyaluran)}">${escapeHtml(labelFor(item.status_penyaluran))}</span>
                             </div>
-                            <dl class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <dl class="grid gap-4 mt-5 sm:grid-cols-2 lg:grid-cols-3">
                                 <div><dt class="text-xs text-slate-500">Alamat</dt><dd class="mt-1 text-sm text-slate-800">${escapeHtml(recipient.alamat || 'Belum tersedia di response API')}</dd></div>
                                 <div><dt class="text-xs text-slate-500">Jenis bantuan</dt><dd class="mt-1 text-sm text-slate-800">${escapeHtml(item.jenis_bantuan?.nama_bantuan || `ID bantuan #${item.id_bantuan ?? '—'}`)}</dd></div>
                                 <div><dt class="text-xs text-slate-500">Periode</dt><dd class="mt-1 text-sm text-slate-800">${escapeHtml(item.periode?.nama_periode || `ID periode #${item.id_periode ?? '—'}`)}</dd></div>
                                 <div><dt class="text-xs text-slate-500">Tanggal penyaluran</dt><dd class="mt-1 text-sm text-slate-800">${escapeHtml(formatDate(item.tgl_penyaluran))}</dd></div>
-                                <div class="sm:col-span-2"><dt class="text-xs text-slate-500">Catatan</dt><dd class="mt-1 whitespace-pre-line text-sm text-slate-800">${escapeHtml(item.catatan || 'Belum ada catatan.')}</dd></div>
+                                <div class="sm:col-span-2"><dt class="text-xs text-slate-500">Catatan</dt><dd class="mt-1 text-sm whitespace-pre-line text-slate-800">${escapeHtml(item.catatan || 'Belum ada catatan.')}</dd></div>
                             </dl>
                             ${proofPhotos.length ? `
-                                <div class="mt-5 border-t border-slate-100 pt-5">
+                                <div class="pt-5 mt-5 border-t border-slate-100">
                                     <h3 class="text-sm font-semibold text-slate-800">Bukti Foto Pencairan</h3>
-                                    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                                    <div class="grid gap-3 mt-3 sm:grid-cols-2">
                                         ${proofPhotos.map((proof, index) => `
                                             <a href="${escapeHtml(proof.url)}" target="_blank" rel="noopener noreferrer"
-                                                class="block overflow-hidden rounded-lg border border-slate-200">
+                                                class="block overflow-hidden border rounded-lg border-slate-200">
                                                 <img src="${escapeHtml(proof.url)}" alt="Bukti foto pencairan ${index + 1}"
-                                                    loading="lazy" class="max-h-96 w-full object-contain">
+                                                    loading="lazy" class="object-contain w-full max-h-96">
                                             </a>
                                         `).join('')}
                                     </div>
                                 </div>
                             ` : ''}
-                            <div class="mt-5 flex flex-wrap gap-2">
-                                <button type="button" id="edit-status-button" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Ubah status</button>
-                                <a href="{{ route('penyaluran.page') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Kembali ke daftar</a>
+                            <div class="flex flex-wrap gap-2 mt-5">
+                                <button type="button" id="edit-status-button" class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800">Ubah status</button>
+                                <a href="{{ route('penyaluran.page') }}" class="px-4 py-2 text-sm font-semibold border rounded-lg border-slate-300 text-slate-700 hover:bg-slate-50">Kembali ke daftar</a>
                             </div>
                         </section>
                         ${timeline(item.status_penyaluran, item.tgl_penyaluran, history, item.created_at)}`;
@@ -479,7 +479,9 @@
                 const currentIndex = statuses.findIndex(item => item.key === activeRecord.status_penyaluran);
                 [...$('status-value').options].forEach(option => {
                     const optionIndex = statuses.findIndex(item => item.key === option.value);
-                    option.disabled = currentIndex >= 0 && optionIndex < currentIndex;
+                    option.disabled = currentIndex >= 0
+                        && optionIndex !== currentIndex
+                        && optionIndex !== currentIndex + 1;
                 });
                 updateProofField();
                 $('status-modal').classList.remove('hidden');
@@ -487,12 +489,20 @@
             }
 
             function updateProofField() {
-                const shouldShow = $('status-value').value === 'cair';
-                const proofRequired = shouldShow && activeRecord?.status_penyaluran !== 'cair';
-                $('proof-field').classList.toggle('hidden', !shouldShow);
+                const status = $('status-value').value;
+                const isScheduled = status === 'dijadwalkan';
+                const shouldShowProof = status === 'cair';
+                const proofRequired = shouldShowProof && activeRecord?.status_penyaluran !== 'cair';
+                $('date-field').classList.toggle('hidden', !isScheduled);
+                $('date-value').required = isScheduled;
+                $('proof-field').classList.toggle('hidden', !shouldShowProof);
                 $('proof-image').required = proofRequired;
 
-                if (!shouldShow) {
+                if (!isScheduled) {
+                    $('date-value').value = '';
+                }
+
+                if (!shouldShowProof) {
                     $('proof-image').value = '';
                 }
             }
@@ -511,8 +521,13 @@
                 $('form-error').classList.add('hidden');
                 const payload = new FormData();
                 payload.append('_method', 'PATCH');
-                payload.append('status_penyaluran', $('status-value').value);
-                payload.append('tgl_penyaluran', $('date-value').value);
+                const status = $('status-value').value;
+                payload.append('status_penyaluran', status);
+
+                if (status === 'dijadwalkan') {
+                    payload.append('tgl_penyaluran', $('date-value').value);
+                }
+
                 payload.append('catatan', $('note-value').value.trim());
 
                 if ($('proof-image').files[0]) {

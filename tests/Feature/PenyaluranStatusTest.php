@@ -87,6 +87,65 @@ it('prevents moving a disbursement back to an earlier status', function () {
     expect($records['penyaluran']->fresh()->status_penyaluran)->toBe('dijadwalkan');
 });
 
+it('prevents skipping an intermediate status', function () {
+    $records = createPenyaluranStatusRecords('terdaftar');
+
+    $response = $this->actingAs($records['user'])
+        ->patchJson(route('api.penyaluran.status', $records['penyaluran']->id), [
+            'status_penyaluran' => 'dijadwalkan',
+            'tgl_penyaluran' => '2026-12-15',
+        ]);
+
+    $response->assertUnprocessable()
+        ->assertJsonValidationErrors(['status_penyaluran']);
+
+    expect($records['penyaluran']->fresh()->status_penyaluran)->toBe('terdaftar');
+});
+
+it('stores a date when a disbursement is moved to scheduled', function () {
+    $records = createPenyaluranStatusRecords('diverifikasi');
+
+    $this->actingAs($records['user'])
+        ->patchJson(route('api.penyaluran.status', $records['penyaluran']->id), [
+            'status_penyaluran' => 'dijadwalkan',
+            'tgl_penyaluran' => '2026-12-15',
+        ])
+        ->assertOk();
+
+    expect($records['penyaluran']->fresh()->tgl_penyaluran?->format('Y-m-d'))->toBe('2026-12-15');
+});
+
+it('requires a date when a disbursement is moved to scheduled', function () {
+    $records = createPenyaluranStatusRecords('diverifikasi');
+
+    $response = $this->actingAs($records['user'])
+        ->patchJson(route('api.penyaluran.status', $records['penyaluran']->id), [
+            'status_penyaluran' => 'dijadwalkan',
+        ]);
+
+    $response->assertUnprocessable()
+        ->assertJsonValidationErrors([
+            'tgl_penyaluran' => 'Tanggal penyaluran wajib diisi saat status dijadwalkan.',
+        ]);
+
+    expect($records['penyaluran']->fresh()->status_penyaluran)->toBe('diverifikasi')
+        ->and($records['penyaluran']->fresh()->tgl_penyaluran)->toBeNull();
+});
+
+it('ignores a disbursement date when the target status is not scheduled', function () {
+    $records = createPenyaluranStatusRecords('terdaftar');
+
+    $this->actingAs($records['user'])
+        ->patchJson(route('api.penyaluran.status', $records['penyaluran']->id), [
+            'status_penyaluran' => 'diverifikasi',
+            'tgl_penyaluran' => '2026-12-15',
+        ])
+        ->assertOk();
+
+    expect($records['penyaluran']->fresh()->status_penyaluran)->toBe('diverifikasi')
+        ->and($records['penyaluran']->fresh()->tgl_penyaluran)->toBeNull();
+});
+
 it('requires a proof photo before a disbursement can be marked as paid', function () {
     $records = createPenyaluranStatusRecords();
 
