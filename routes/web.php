@@ -134,6 +134,10 @@ Route::group([
             Route::patch('/{faq}/answer', [DashboardFaqController::class, 'answer'])
                 ->whereNumber('faq')
                 ->name('answer');
+
+            Route::post('/{faq}/merge', [DashboardFaqController::class, 'merge'])
+                ->whereNumber('faq')
+                ->name('merge');
         });
 
     // KEPALA DESA: audit trail.

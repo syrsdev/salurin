@@ -8,7 +8,7 @@
                 Tinjau jawaban dari petugas wilayah. Hanya FAQ yang diterbitkan Admin tampil ke publik.
             </p>
         </div>
-        <span class="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">{{ $faqs->total() }} FAQ</span>
+        <span class="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">{{ $faqs->total() }} grup FAQ</span>
     </div>
 
     @if (session('success'))
@@ -93,6 +93,18 @@
                             </span>
                         </div>
                         <h3 class="mt-3 font-semibold text-slate-900">{{ $faq->pertanyaan }}</h3>
+                        @if ($faq->mergedFaqs->isNotEmpty())
+                            <div class="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
+                                <p class="text-xs font-semibold text-blue-900">
+                                    {{ $faq->mergedFaqs->count() + 1 }} pertanyaan tergabung
+                                </p>
+                                <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-blue-900">
+                                    @foreach ($faq->mergedFaqs as $mergedFaq)
+                                        <li>{{ $mergedFaq->pertanyaan }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
                         <p class="mt-1 text-xs text-slate-500">
                             Dibuat oleh {{ $faq->sumber === 'warga' ? 'Warga' : ($faq->pembuat?->name ?? 'Pengguna tidak tersedia') }}
                             @if ($faq->penjawab)

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Faq;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,14 @@ class PublicFaqController extends Controller
             ->get(['id', 'kelurahan_desa', 'kecamatan']);
 
         $faqs = Faq::query()
-            ->with('wilayah:id,kelurahan_desa,kecamatan')
+            ->with([
+                'wilayah:id,kelurahan_desa,kecamatan',
+                'mergedFaqs' => function (HasMany $query): void {
+                    $query->where('status', 'published')
+                        ->select('id', 'merged_into_id', 'pertanyaan');
+                },
+            ])
+            ->whereNull('merged_into_id')
             ->where('status', 'published')
             ->whereNotNull('jawaban')
             ->where(function (Builder $query) use ($wilayahId): void {
@@ -55,15 +63,47 @@ class PublicFaqController extends Controller
             'pertanyaan.max' => 'Pertanyaan maksimal 500 karakter.',
         ]);
 
-        Faq::query()->create([
+        $normalizedQuestion = Faq::normalizeQuestion($data['pertanyaan']);
+        $matchingFaq = $normalizedQuestion === ''
+            ? null
+            : Faq::query()
+                ->where('id_wilayah', $data['id_wilayah'])
+                ->whereNull('merged_into_id')
+                ->orderByRaw("CASE status WHEN 'published' THEN 0 WHEN 'menunggu_review' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END")
+                ->orderByDesc('id')
+                ->get(['id', 'pertanyaan'])
+                ->first(fn (Faq $faq): bool => Faq::normalizeQuestion($faq->pertanyaan) === $normalizedQuestion);
+        $existingFaq = $matchingFaq?->fresh();
+
+        $faqData = [
             'id_wilayah' => $data['id_wilayah'],
             'pertanyaan' => trim($data['pertanyaan']),
             'sumber' => 'warga',
             'status' => 'menunggu_tanggapan',
-        ]);
+        ];
+
+        if ($existingFaq !== null) {
+            $faqData = array_merge($faqData, [
+                'merged_into_id' => $existingFaq->id,
+                'jawaban' => $existingFaq->jawaban,
+                'status' => $existingFaq->status,
+                'dijawab_oleh' => $existingFaq->dijawab_oleh,
+                'ditinjau_oleh' => $existingFaq->ditinjau_oleh,
+                'catatan_admin' => $existingFaq->catatan_admin,
+                'diterbitkan_pada' => $existingFaq->diterbitkan_pada,
+            ]);
+        }
+
+        Faq::query()->create($faqData);
+
+        $successMessage = match ($existingFaq?->status) {
+            'published' => 'Pertanyaan sudah terjawab oleh FAQ yang tersedia dan berhasil digabungkan.',
+            null => 'Pertanyaan terkirim. Petugas wilayah akan menyiapkan jawaban untuk ditinjau Admin sebelum ditampilkan.',
+            default => 'Pertanyaan serupa sudah ada dan berhasil digabungkan. Petugas akan menangani satu grup pertanyaan.',
+        };
 
         return redirect()
             ->route('faq.index', ['wilayah' => $data['id_wilayah']])
-            ->with('success', 'Pertanyaan terkirim. Petugas wilayah akan menyiapkan jawaban untuk ditinjau Admin sebelum ditampilkan.');
+            ->with('success', $successMessage);
     }
 }
