@@ -105,6 +105,36 @@ it('shows published merged questions in a collapsed public FAQ disclosure', func
         ->assertDontSee($unreviewedVariation->pertanyaan);
 });
 
+it('filters the admin FAQ list to the selected region', function () {
+    $wilayah = createFaqWorkflowWilayah('Sukamaju');
+    $otherWilayah = createFaqWorkflowWilayah('Mekarjaya');
+    $admin = createFaqWorkflowUser($wilayah['id'], 'admin', 'Admin Filter FAQ');
+    $selectedFaq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Bagaimana cara melihat jadwal di Sukamaju?',
+    ]);
+    $otherFaq = Faq::factory()->create([
+        'id_wilayah' => $otherWilayah['id'],
+        'pertanyaan' => 'Bagaimana cara melihat jadwal di Mekarjaya?',
+    ]);
+    $globalFaq = Faq::factory()->create([
+        'id_wilayah' => null,
+        'pertanyaan' => 'Bagaimana cara melihat jadwal bantuan umum?',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard.faq.index', ['wilayah' => $wilayah['id']]))
+        ->assertOk()
+        ->assertViewHas('selectedWilayahId', $wilayah['id'])
+        ->assertSee($selectedFaq->pertanyaan)
+        ->assertDontSee($otherFaq->pertanyaan)
+        ->assertDontSee($globalFaq->pertanyaan)
+        ->assertSee('Hapus filter');
+
+    $this->get(route('admin.dashboard.faq.index', ['wilayah' => 999999]))
+        ->assertSessionHasErrors('wilayah');
+});
+
 it('lets the admin publish a global FAQ without assigning a village', function () {
     $wilayah = createFaqWorkflowWilayah('Sukamaju');
     $admin = createFaqWorkflowUser($wilayah['id'], 'admin', 'Admin Global FAQ');

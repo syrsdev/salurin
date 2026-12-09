@@ -2,6 +2,19 @@
     <x-slot name="title">Dashboard Admin</x-slot>
     <h1 class="text-xl font-bold text-slate-900">Dashboard Admin</h1>
     <p class="mt-1 text-xs text-slate-500">Ringkasan akun pengguna sistem di seluruh wilayah.</p>
+    <section class="mt-6" aria-labelledby="region-faq-summary">
+        <h2 id="region-faq-summary" class="mb-3 text-sm font-bold">Ringkasan wilayah dan FAQ</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-dashboard.metric-card title="Wilayah terdaftar" :value="$regionCount" unit="wilayah"
+                detail="Wilayah yang dikelola" note="Seluruh wilayah" tone="blue" icon="users" />
+            <x-dashboard.metric-card title="Total FAQ" :value="$faqStats['total']" unit="FAQ"
+                detail="FAQ utama, tidak termasuk pertanyaan tergabung" note="Seluruh status" tone="blue" icon="chat" />
+            <x-dashboard.metric-card title="FAQ terbit" :value="$faqStats['published']" unit="FAQ"
+                detail="FAQ yang tampil untuk publik" note="Siap dibaca warga" tone="green" icon="chat" />
+            <x-dashboard.metric-card title="FAQ dalam proses" :value="$faqStats['waiting']" unit="FAQ"
+                detail="Menunggu tanggapan atau review" note="Perlu tindak lanjut" tone="amber" icon="chat" />
+        </div>
+    </section>
     <section class="mt-6" aria-labelledby="account-summary">
         <h2 id="account-summary" class="mb-3 text-sm font-bold">Jumlah akun per peran</h2>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">

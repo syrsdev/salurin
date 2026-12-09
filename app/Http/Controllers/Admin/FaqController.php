@@ -13,9 +13,14 @@ use Illuminate\View\View;
 
 class FaqController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $faqs = Faq::query()
+        $filters = $request->validate([
+            'wilayah' => ['nullable', 'integer', Rule::exists('wilayah', 'id')],
+        ]);
+        $selectedWilayahId = isset($filters['wilayah']) ? (int) $filters['wilayah'] : null;
+
+        $faqQuery = Faq::query()
             ->whereNull('merged_into_id')
             ->with([
                 'wilayah:id,kelurahan_desa,kecamatan',
@@ -23,16 +28,23 @@ class FaqController extends Controller
                 'penjawab:id,name',
                 'peninjau:id,name',
                 'mergedFaqs:id,merged_into_id,pertanyaan',
-            ])
+            ]);
+
+        if ($selectedWilayahId !== null) {
+            $faqQuery->where('id_wilayah', $selectedWilayahId);
+        }
+
+        $faqs = $faqQuery
             ->orderByRaw("CASE status WHEN 'menunggu_review' THEN 0 WHEN 'menunggu_tanggapan' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END")
             ->orderByDesc('updated_at')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
         $wilayahOptions = DB::table('wilayah')
             ->orderBy('kelurahan_desa')
             ->get(['id', 'kelurahan_desa', 'kecamatan']);
 
-        return view('pages.faq.admin.index', compact('faqs', 'wilayahOptions'));
+        return view('pages.faq.admin.index', compact('faqs', 'wilayahOptions', 'selectedWilayahId'));
     }
 
     public function store(Request $request): RedirectResponse

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Faq;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -168,11 +169,32 @@ it('shows admin account totals and recent accounts across regions', function () 
     $petugas = createDashboardUser('petugas', $region);
     $kades = createDashboardUser('kepala_desa', $region);
     $petugas->forceFill(['aktif' => false])->save();
+    $publishedFaq = Faq::factory()->create([
+        'id_wilayah' => $region,
+        'status' => 'published',
+    ]);
+    Faq::factory()->create([
+        'id_wilayah' => $region,
+        'status' => 'menunggu_review',
+    ]);
+    Faq::factory()->create([
+        'id_wilayah' => $region,
+        'status' => 'menunggu_tanggapan',
+    ]);
+    Faq::factory()->create([
+        'id_wilayah' => $region,
+        'merged_into_id' => $publishedFaq->id,
+        'status' => 'published',
+    ]);
 
     $this->actingAs($admin)->get(route('dashboard'))->assertOk()
         ->assertViewIs('pages.dashboard.admin')
         ->assertViewHas('counts', fn ($counts) => (int) $counts->get('admin') === 1 && (int) $counts->get('petugas') === 1 && (int) $counts->get('kepala_desa') === 1)
         ->assertViewHas('active', fn ($counts) => (int) $counts->get('petugas', 0) === 0)
+        ->assertViewHas('regionCount', 1)
+        ->assertViewHas('faqStats', fn ($stats) => $stats === ['total' => 3, 'published' => 1, 'waiting' => 2])
+        ->assertSee('Wilayah terdaftar')
+        ->assertSee('FAQ dalam proses')
         ->assertSee($petugas->email)->assertSee('Hak Akses');
     $this->get(route('admin.dashboard.accounts.show', $petugas))->assertOk()->assertSee($petugas->email);
     $this->get(route('admin.dashboard.access'))->assertOk();
