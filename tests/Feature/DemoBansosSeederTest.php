@@ -85,3 +85,35 @@ it('runs the demo seeder through the standard database seeder', function () {
         'nama_lengkap' => 'Siti Aminah',
     ]);
 });
+
+it('seeds a large idempotent set of global and regional FAQs', function () {
+    $this->artisan('db:seed')->assertSuccessful();
+
+    $wilayahId = DB::table('wilayah')
+        ->where('kelurahan_desa', 'Jemur Wonosari')
+        ->value('id');
+    $canonicalFaqId = DB::table('faqs')
+        ->where('id_wilayah', $wilayahId)
+        ->where('pertanyaan', 'Bagaimana cara melihat jadwal penyaluran bantuan di Jemur Wonosari?')
+        ->value('id');
+
+    expect(DB::table('faqs')->count())->toBe(82);
+
+    $this->assertDatabaseHas('faqs', [
+        'id_wilayah' => $wilayahId,
+        'merged_into_id' => $canonicalFaqId,
+        'pertanyaan' => 'Kapan bantuan disalurkan di Jemur Wonosari?',
+        'status' => 'published',
+    ]);
+
+    $this->assertDatabaseHas('faqs', [
+        'id_wilayah' => $wilayahId,
+        'pertanyaan' => 'Apakah ada informasi terbaru tentang perubahan jadwal bantuan di Jemur Wonosari?',
+        'jawaban' => null,
+        'status' => 'menunggu_tanggapan',
+    ]);
+
+    $this->artisan('db:seed')->assertSuccessful();
+
+    expect(DB::table('faqs')->count())->toBe(82);
+});
