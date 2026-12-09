@@ -26,9 +26,9 @@ class PublicDashboardController extends Controller
             ->get();
 
         $filters = [
-            'wilayah' => $request->input('wilayah', ''),
-            'bantuan' => $request->input('bantuan', ''),
-            'periode' => $request->input('periode', $periodeOptions->first()->id ?? ''),
+            'wilayah' => $request->input('wilayah') ?? '',
+            'bantuan' => $request->input('bantuan') ?? '',
+            'periode' => $request->input('periode') ?? '',
         ];
 
         $applyFilters = function ($query) use ($filters) {

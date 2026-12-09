@@ -47,8 +47,8 @@ class DemoBansosSeeder extends Seeder
                         'provinsi' => $wilayah['provinsi'],
                         'kabupaten_kota' => $wilayah['kabupaten_kota'],
                         'kecamatan' => $wilayah['kecamatan'],
-                        'rw' => '0' . (($index % 5) + 1),
-                        'rt' => '0' . (($index % 3) + 1),
+                        'rw' => '0'.(($index % 5) + 1),
+                        'rt' => '0'.(($index % 3) + 1),
                         'created_at' => $now,
                         'updated_at' => $now,
                     ]
@@ -70,7 +70,7 @@ class DemoBansosSeeder extends Seeder
                 $kadesEmail = $nomor === 1 ? 'kades@gmail.com' : "kades{$nomor}@gmail.com";
 
                 $petugasValues = [
-                    'name' => 'Petugas ' . $namaPetugas[$nomor - 1],
+                    'name' => 'Petugas '.$namaPetugas[$nomor - 1],
                     'password' => $password,
                     'role' => 'petugas',
                     'id_wilayah' => $wilayahId,
@@ -78,7 +78,7 @@ class DemoBansosSeeder extends Seeder
                     'updated_at' => $now,
                 ];
                 $kadesValues = [
-                    'name' => 'Kepala Desa ' . $namaKades[$nomor - 1],
+                    'name' => 'Kepala Desa '.$namaKades[$nomor - 1],
                     'password' => $password,
                     'role' => 'kepala_desa',
                     'id_wilayah' => $wilayahId,
@@ -187,14 +187,18 @@ class DemoBansosSeeder extends Seeder
             $urutanPenerima = 0;
 
             foreach ($wilayahIds as $nomorWilayah => $wilayahId) {
+                $wilayahPenerimaIds = [];
+                $penerimaDisetujuiIds = [];
+                $penerimaDisetujuiNumbers = [];
+
                 for ($index = 0; $index < 20; $index++) {
                     $urutanPenerima++;
-                    $nama = $namaDepan[$index] . ' ' .
+                    $nama = $namaDepan[$index].' '.
                         $namaBelakang[($index + (($nomorWilayah - 1) * 2)) % count($namaBelakang)];
                     $nik = $urutanPenerima <= 6
-                        ? '320000000000000' . $urutanPenerima
-                        : '3578' . str_pad((string) ($urutanPenerima - 6), 12, '0', STR_PAD_LEFT);
-                    $noKk = '3578' . str_pad((string) (900000000 + $urutanPenerima), 12, '0', STR_PAD_LEFT);
+                        ? '320000000000000'.$urutanPenerima
+                        : '3578'.str_pad((string) ($urutanPenerima - 6), 12, '0', STR_PAD_LEFT);
+                    $noKk = '3578'.str_pad((string) (900000000 + $urutanPenerima), 12, '0', STR_PAD_LEFT);
                     $statusIndex = ($index + (($nomorWilayah - 1) * 2)) % count($statusPola);
                     $statusData = $statusPola[$statusIndex];
                     $disetujui = $statusData === 'disetujui';
@@ -218,33 +222,55 @@ class DemoBansosSeeder extends Seeder
                     DB::table('penerima')->updateOrInsert(['nik' => $nik], $penerimaValues);
                     $penerimaId = (int) DB::table('penerima')->where('nik', $nik)->value('id');
                     $penerimaIds[$urutanPenerima] = $penerimaId;
+                    $wilayahPenerimaIds[] = $penerimaId;
 
-                    // Penyaluran hanya dibuat untuk penerima yang telah disetujui.
                     if ($disetujui) {
-                        $statusPenyaluran = $nomorWilayah % 4 === 0
-                            ? 'cair'
-                            : ($nomorWilayah % 4 === 1 ? 'terdaftar' : ($nomorWilayah % 4 === 2 ? 'diverifikasi' : 'dijadwalkan'));
-                        $bantuanId = $bantuanIds[($urutanPenerima - 1) % count($bantuanIds)];
-                        $periodeId = $periodeIds[($nomorWilayah - 1) % count($periodeIds)];
+                        $penerimaDisetujuiIds[] = $penerimaId;
+                        $penerimaDisetujuiNumbers[] = $urutanPenerima;
+                    }
+                }
+
+                $catatanPenyaluran = 'Data penyaluran demo wilayah '.$nomorWilayah;
+                DB::table('penyaluran')
+                    ->whereIn('id_penerima', $wilayahPenerimaIds)
+                    ->where('catatan', $catatanPenyaluran)
+                    ->delete();
+
+                $statusPenyaluran = $nomorWilayah % 4 === 0
+                    ? 'cair'
+                    : ($nomorWilayah % 4 === 1 ? 'terdaftar' : ($nomorWilayah % 4 === 2 ? 'diverifikasi' : 'dijadwalkan'));
+
+                foreach ($bantuanIds as $bantuanIndex => $bantuanId) {
+                    foreach ($periodeIds as $periodeIndex => $periodeId) {
+                        $recipientIndex = match ($periodeIndex) {
+                            0 => $bantuanIndex,
+                            1 => $bantuanIndex + count($bantuanIds),
+                            2 => ($bantuanIndex + 1) % count($bantuanIds),
+                        };
+                        $penerimaId = $penerimaDisetujuiIds[$recipientIndex];
+                        $nomorPenerima = $penerimaDisetujuiNumbers[$recipientIndex];
+
                         DB::table('penyaluran')->updateOrInsert(
                             [
                                 'id_penerima' => $penerimaId,
                                 'id_bantuan' => $bantuanId,
                                 'id_periode' => $periodeId,
+                                'catatan' => $catatanPenyaluran,
                             ],
                             [
                                 'id_pengguna' => $petugasIds[$nomorWilayah],
                                 'status_penyaluran' => $statusPenyaluran,
                                 'tgl_penyaluran' => $statusPenyaluran === 'cair' ? $now->toDateString() : null,
-                                'catatan' => 'Data penyaluran demo wilayah ' . $nomorWilayah,
+                                'catatan' => $catatanPenyaluran,
                                 'created_at' => $now,
                                 'updated_at' => $now,
                             ]
                         );
-                        $penyaluranIds[$urutanPenerima] = (int) DB::table('penyaluran')
+                        $penyaluranIds[$nomorPenerima] = (int) DB::table('penyaluran')
                             ->where('id_penerima', $penerimaId)
                             ->where('id_bantuan', $bantuanId)
                             ->where('id_periode', $periodeId)
+                            ->where('catatan', $catatanPenyaluran)
                             ->value('id');
                     }
                 }

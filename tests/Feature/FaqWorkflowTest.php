@@ -69,6 +69,42 @@ it('shows published global and selected-region FAQs only', function () {
         ->assertDontSee($draftFaq->pertanyaan);
 });
 
+it('shows published merged questions in a collapsed public FAQ disclosure', function () {
+    $wilayah = createFaqWorkflowWilayah('Sukamaju');
+    $publishedFaq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Bagaimana cara melihat jadwal bantuan?',
+        'jawaban' => 'Jadwal tersedia di kantor desa.',
+        'sumber' => 'admin',
+        'status' => 'published',
+        'diterbitkan_pada' => now(),
+    ]);
+    $publishedVariation = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'merged_into_id' => $publishedFaq->id,
+        'pertanyaan' => 'Di mana saya bisa melihat jadwal bantuan?',
+        'jawaban' => $publishedFaq->jawaban,
+        'sumber' => 'warga',
+        'status' => 'published',
+        'diterbitkan_pada' => now(),
+    ]);
+    $unreviewedVariation = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'merged_into_id' => $publishedFaq->id,
+        'pertanyaan' => 'Apakah pertanyaan ini belum ditinjau admin?',
+        'jawaban' => 'Jawaban yang belum ditinjau.',
+        'sumber' => 'warga',
+        'status' => 'menunggu_review',
+    ]);
+
+    $this->get(route('faq.index', ['wilayah' => $wilayah['id']]))
+        ->assertOk()
+        ->assertSee($publishedFaq->pertanyaan)
+        ->assertSee('Pertanyaan sejenis (1)')
+        ->assertSee($publishedVariation->pertanyaan)
+        ->assertDontSee($unreviewedVariation->pertanyaan);
+});
+
 it('lets the admin publish a global FAQ without assigning a village', function () {
     $wilayah = createFaqWorkflowWilayah('Sukamaju');
     $admin = createFaqWorkflowUser($wilayah['id'], 'admin', 'Admin Global FAQ');
@@ -140,6 +176,291 @@ it('routes public FAQ requests to the selected region without publishing them', 
     $this->get(route('faq.index', ['wilayah' => $wilayah['id']]))
         ->assertOk()
         ->assertDontSee('Bagaimana cara memperbarui data penerima?');
+});
+
+it('automatically groups normalized duplicate questions within the same region', function () {
+    $wilayah = createFaqWorkflowWilayah('Sukamaju');
+    $otherWilayah = createFaqWorkflowWilayah('Mekarjaya');
+    $existingFaq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Bagaimana cara melihat jadwal bantuan?',
+        'jawaban' => null,
+        'sumber' => 'warga',
+        'status' => 'menunggu_tanggapan',
+    ]);
+    $otherRegionFaq = Faq::factory()->create([
+        'id_wilayah' => $otherWilayah['id'],
+        'pertanyaan' => 'Bagaimana cara melihat jadwal bantuan?',
+        'jawaban' => null,
+        'sumber' => 'warga',
+        'status' => 'menunggu_tanggapan',
+    ]);
+    $petugas = createFaqWorkflowUser($wilayah['id'], 'petugas', 'Petugas FAQ Duplikat');
+
+    $this->post(route('faq.requests.store'), [
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => '  BAGAIMANA cara melihat jadwal bantuan!!! ',
+    ])
+        ->assertRedirect(route('faq.index', ['wilayah' => $wilayah['id']]))
+        ->assertSessionHas('success');
+
+    $mergedFaq = Faq::query()
+        ->where('id_wilayah', $wilayah['id'])
+        ->where('id', '!=', $existingFaq->id)
+        ->firstOrFail();
+
+    expect($mergedFaq->merged_into_id)->toBe($existingFaq->id)
+        ->and($mergedFaq->status)->toBe('menunggu_tanggapan');
+
+    $this->assertDatabaseHas('faqs', [
+        'id' => $otherRegionFaq->id,
+        'merged_into_id' => null,
+    ]);
+
+    $this->actingAs($petugas)
+        ->get(route('dashboard.faq.index'))
+        ->assertOk()
+        ->assertSee('2 pertanyaan tergabung')
+        ->assertSee('BAGAIMANA cara melihat jadwal bantuan!!!');
+
+    $this->actingAs($petugas)
+        ->patch(route('dashboard.faq.answer', $mergedFaq), [
+            'jawaban' => 'Jawaban individual yang tidak boleh diproses.',
+        ])
+        ->assertNotFound();
+});
+
+it('reuses an existing published answer for an exact regional duplicate', function () {
+    $wilayah = createFaqWorkflowWilayah('Sukamaju');
+    $publishedFaq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Bagaimana cara menghubungi petugas desa?',
+        'jawaban' => 'Hubungi petugas melalui kantor desa.',
+        'sumber' => 'admin',
+        'status' => 'published',
+        'diterbitkan_pada' => now(),
+    ]);
+
+    $this->post(route('faq.requests.store'), [
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'BAGAIMANA cara menghubungi petugas desa!!!',
+    ])->assertRedirect();
+
+    $mergedFaq = Faq::query()
+        ->where('id_wilayah', $wilayah['id'])
+        ->where('id', '!=', $publishedFaq->id)
+        ->firstOrFail();
+
+    expect($mergedFaq->merged_into_id)->toBe($publishedFaq->id)
+        ->and($mergedFaq->status)->toBe('published')
+        ->and($mergedFaq->jawaban)->toBe('Hubungi petugas melalui kantor desa.');
+
+    $this->get(route('faq.index', ['wilayah' => $wilayah['id']]))
+        ->assertOk()
+        ->assertSee($publishedFaq->pertanyaan)
+        ->assertSee('Pertanyaan sejenis (1)')
+        ->assertSee('BAGAIMANA cara menghubungi petugas desa!!!');
+});
+
+it('shows similar FAQ candidates and lets staff merge them into a published answer', function () {
+    $wilayah = createFaqWorkflowWilayah('Sukamaju');
+    $petugas = createFaqWorkflowUser($wilayah['id'], 'petugas', 'Petugas FAQ Serupa');
+    $requestFaq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Bagaimana cara mengajukan bantuan sosial di desa?',
+        'jawaban' => null,
+        'sumber' => 'warga',
+        'status' => 'menunggu_tanggapan',
+    ]);
+    $publishedFaq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Bagaimana cara daftar bantuan sosial di desa?',
+        'jawaban' => 'Silakan mendaftar melalui kantor desa.',
+        'sumber' => 'admin',
+        'status' => 'published',
+        'diterbitkan_pada' => now(),
+    ]);
+
+    $this->actingAs($petugas)
+        ->get(route('dashboard.faq.index'))
+        ->assertOk()
+        ->assertSee('Kemungkinan serupa')
+        ->assertSee($publishedFaq->pertanyaan);
+
+    expect($requestFaq->fresh()->merged_into_id)->toBeNull();
+
+    $this->actingAs($petugas)
+        ->post(route('dashboard.faq.merge', $requestFaq), [
+            'target_id' => $publishedFaq->id,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('faqs', [
+        'id' => $requestFaq->id,
+        'merged_into_id' => $publishedFaq->id,
+        'status' => 'published',
+        'jawaban' => 'Silakan mendaftar melalui kantor desa.',
+    ]);
+
+    $this->get(route('faq.index', ['wilayah' => $wilayah['id']]))
+        ->assertOk()
+        ->assertSee($publishedFaq->pertanyaan)
+        ->assertSee('Pertanyaan sejenis (1)')
+        ->assertSee($requestFaq->pertanyaan);
+});
+
+it('lets staff manually merge a question when no similarity candidate is detected', function () {
+    $wilayah = createFaqWorkflowWilayah('Sukamaju');
+    $petugas = createFaqWorkflowUser($wilayah['id'], 'petugas', 'Petugas FAQ Manual');
+    $requestFaq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Bagaimana cara memperbarui data penerima?',
+        'jawaban' => null,
+        'sumber' => 'warga',
+        'status' => 'menunggu_tanggapan',
+    ]);
+    $targetFaq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Kapan jadwal pembagian sembako?',
+        'jawaban' => 'Jadwal dibagikan oleh petugas wilayah.',
+        'sumber' => 'admin',
+        'status' => 'published',
+        'diterbitkan_pada' => now(),
+    ]);
+
+    $this->actingAs($petugas)
+        ->get(route('dashboard.faq.index'))
+        ->assertOk()
+        ->assertSee('Gabungkan pertanyaan ini jika FAQ serupa sudah ada')
+        ->assertSee($targetFaq->pertanyaan)
+        ->assertDontSee('Kemungkinan serupa');
+
+    expect($requestFaq->fresh()->merged_into_id)->toBeNull();
+
+    $this->actingAs($petugas)
+        ->post(route('dashboard.faq.merge', $requestFaq), [
+            'target_id' => $targetFaq->id,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('faqs', [
+        'id' => $requestFaq->id,
+        'merged_into_id' => $targetFaq->id,
+        'status' => 'published',
+        'jawaban' => 'Jadwal dibagikan oleh petugas wilayah.',
+    ]);
+});
+
+it('prevents staff from merging FAQ requests across regions', function () {
+    $wilayah = createFaqWorkflowWilayah('Sukamaju');
+    $otherWilayah = createFaqWorkflowWilayah('Mekarjaya');
+    $petugas = createFaqWorkflowUser($wilayah['id'], 'petugas', 'Petugas FAQ Wilayah');
+    $requestFaq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Bagaimana cara memperbarui data bantuan?',
+        'jawaban' => null,
+        'sumber' => 'warga',
+        'status' => 'menunggu_tanggapan',
+    ]);
+    $foreignFaq = Faq::factory()->create([
+        'id_wilayah' => $otherWilayah['id'],
+        'pertanyaan' => 'Bagaimana cara memperbarui data penerima bantuan?',
+        'jawaban' => 'Silakan hubungi petugas di wilayah Anda.',
+        'sumber' => 'admin',
+        'status' => 'published',
+        'diterbitkan_pada' => now(),
+    ]);
+
+    $this->actingAs($petugas)
+        ->get(route('dashboard.faq.index'))
+        ->assertOk()
+        ->assertDontSee($foreignFaq->pertanyaan);
+
+    $this->actingAs($petugas)
+        ->post(route('dashboard.faq.merge', $requestFaq), [
+            'target_id' => $foreignFaq->id,
+        ])
+        ->assertNotFound();
+
+    expect($requestFaq->fresh()->merged_into_id)->toBeNull();
+});
+
+it('propagates one group answer and admin review outcome to every merged question', function () {
+    $wilayah = createFaqWorkflowWilayah('Sukamaju');
+    $petugas = createFaqWorkflowUser($wilayah['id'], 'petugas', 'Petugas FAQ Grup');
+    $admin = createFaqWorkflowUser($wilayah['id'], 'admin', 'Admin FAQ Grup');
+    $faq = Faq::factory()->create([
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Kapan bantuan pangan mulai disalurkan?',
+        'jawaban' => null,
+        'sumber' => 'warga',
+        'status' => 'menunggu_tanggapan',
+    ]);
+
+    $this->post(route('faq.requests.store'), [
+        'id_wilayah' => $wilayah['id'],
+        'pertanyaan' => 'Kapan bantuan pangan mulai disalurkan!!!',
+    ])->assertRedirect();
+
+    $mergedFaq = Faq::query()
+        ->where('id_wilayah', $wilayah['id'])
+        ->where('id', '!=', $faq->id)
+        ->firstOrFail();
+
+    $this->actingAs($petugas)
+        ->patch(route('dashboard.faq.answer', $faq), [
+            'jawaban' => 'Penyaluran dimulai setelah jadwal resmi diumumkan.',
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('faqs', [
+        'id' => $mergedFaq->id,
+        'status' => 'menunggu_review',
+        'jawaban' => 'Penyaluran dimulai setelah jadwal resmi diumumkan.',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard.faq.index'))
+        ->assertOk()
+        ->assertSee('2 pertanyaan tergabung')
+        ->assertSee($mergedFaq->pertanyaan);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.dashboard.faq.return', $faq), [
+            'catatan_admin' => 'Tambahkan sumber jadwal penyaluran.',
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('faqs', [
+        'id' => $mergedFaq->id,
+        'status' => 'menunggu_tanggapan',
+        'jawaban' => null,
+        'catatan_admin' => 'Tambahkan sumber jadwal penyaluran.',
+    ]);
+
+    $this->actingAs($petugas)
+        ->patch(route('dashboard.faq.answer', $faq), [
+            'jawaban' => 'Penyaluran dimulai setelah jadwal resmi diumumkan melalui kantor desa.',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.dashboard.faq.publish', $faq))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('faqs', [
+        'id' => $mergedFaq->id,
+        'status' => 'published',
+        'jawaban' => 'Penyaluran dimulai setelah jadwal resmi diumumkan melalui kantor desa.',
+        'ditinjau_oleh' => $admin->id,
+    ]);
+
+    $this->get(route('faq.index', ['wilayah' => $wilayah['id']]))
+        ->assertSee($faq->pertanyaan)
+        ->assertSee('Pertanyaan sejenis (1)')
+        ->assertSee($mergedFaq->pertanyaan);
 });
 
 it('lets only staff from the request region answer before admin publication', function () {

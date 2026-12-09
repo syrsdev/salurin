@@ -42,7 +42,35 @@ it('seeds multiple assistance types and recipients without duplicates', function
     expect(DB::table('penyaluran')
         ->whereIn('id_penerima', $recipientIds)
         ->distinct()
-        ->count('id_bantuan'))->toBe(3);
+        ->count('id_bantuan'))->toBe(6);
+
+    expect(DB::table('penyaluran')
+        ->whereIn('id_penerima', $recipientIds)
+        ->count())->toBe(12);
+});
+
+it('distributes demo payouts across every region assistance and period combination', function () {
+    app(DemoBansosSeeder::class)->run();
+
+    $wilayahIds = DB::table('wilayah')->pluck('id');
+    $periodeIds = DB::table('periode')->pluck('id');
+    $bantuanIds = DB::table('jenis_bantuan')->pluck('id');
+
+    foreach ($wilayahIds as $wilayahId) {
+        foreach ($periodeIds as $periodeId) {
+            foreach ($bantuanIds as $bantuanId) {
+                $count = DB::table('penyaluran as ps')
+                    ->join('penerima as p', 'p.id', '=', 'ps.id_penerima')
+                    ->where('p.id_wilayah', $wilayahId)
+                    ->where('p.status_data', 'disetujui')
+                    ->where('ps.id_periode', $periodeId)
+                    ->where('ps.id_bantuan', $bantuanId)
+                    ->count();
+
+                expect($count)->toBe(1);
+            }
+        }
+    }
 });
 
 it('runs the demo seeder through the standard database seeder', function () {
@@ -56,4 +84,36 @@ it('runs the demo seeder through the standard database seeder', function () {
         'nik' => '3200000000000001',
         'nama_lengkap' => 'Siti Aminah',
     ]);
+});
+
+it('seeds a large idempotent set of global and regional FAQs', function () {
+    $this->artisan('db:seed')->assertSuccessful();
+
+    $wilayahId = DB::table('wilayah')
+        ->where('kelurahan_desa', 'Jemur Wonosari')
+        ->value('id');
+    $canonicalFaqId = DB::table('faqs')
+        ->where('id_wilayah', $wilayahId)
+        ->where('pertanyaan', 'Bagaimana cara melihat jadwal penyaluran bantuan di Jemur Wonosari?')
+        ->value('id');
+
+    expect(DB::table('faqs')->count())->toBe(82);
+
+    $this->assertDatabaseHas('faqs', [
+        'id_wilayah' => $wilayahId,
+        'merged_into_id' => $canonicalFaqId,
+        'pertanyaan' => 'Kapan bantuan disalurkan di Jemur Wonosari?',
+        'status' => 'published',
+    ]);
+
+    $this->assertDatabaseHas('faqs', [
+        'id_wilayah' => $wilayahId,
+        'pertanyaan' => 'Apakah ada informasi terbaru tentang perubahan jadwal bantuan di Jemur Wonosari?',
+        'jawaban' => null,
+        'status' => 'menunggu_tanggapan',
+    ]);
+
+    $this->artisan('db:seed')->assertSuccessful();
+
+    expect(DB::table('faqs')->count())->toBe(82);
 });

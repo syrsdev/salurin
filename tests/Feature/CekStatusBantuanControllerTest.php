@@ -93,6 +93,19 @@ it('does not match a recipient when an identity field does not match', function 
     expect($penerima)->toBeNull();
 });
 
+it('shows the disbursement note after identity verification', function () {
+    $identity = createStatusLookupRecords();
+    $penyaluran = Penyaluran::query()->firstOrFail();
+    $penyaluran->update(['catatan' => 'Jadwal pencairan telah dikonfirmasi.']);
+
+    $this->post(route('cek-status-bantuan.cari'), [
+        'nik' => $identity['nik'],
+        'tanggal_lahir' => $identity['tanggal_lahir'],
+    ])
+        ->assertOk()
+        ->assertSee('Jadwal pencairan telah dikonfirmasi.');
+});
+
 it('shows only sanitized disbursement status history after identity verification', function () {
     $identity = createStatusLookupRecords();
     $penyaluranId = DB::table('penyaluran')->value('id');

@@ -16,7 +16,14 @@ class FaqController extends Controller
     public function index(): View
     {
         $faqs = Faq::query()
-            ->with(['wilayah:id,kelurahan_desa,kecamatan', 'pembuat:id,name', 'penjawab:id,name', 'peninjau:id,name'])
+            ->whereNull('merged_into_id')
+            ->with([
+                'wilayah:id,kelurahan_desa,kecamatan',
+                'pembuat:id,name',
+                'penjawab:id,name',
+                'peninjau:id,name',
+                'mergedFaqs:id,merged_into_id,pertanyaan',
+            ])
             ->orderByRaw("CASE status WHEN 'menunggu_review' THEN 0 WHEN 'menunggu_tanggapan' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END")
             ->orderByDesc('updated_at')
             ->paginate(20);
@@ -49,23 +56,32 @@ class FaqController extends Controller
 
     public function update(Request $request, Faq $faq): RedirectResponse
     {
-        abort_unless($faq->status === 'published', 404);
+        abort_unless($faq->merged_into_id === null && $faq->status === 'published', 404);
         $data = $this->validatedContent($request);
 
-        $faq->update([
-            'id_wilayah' => $data['id_wilayah'],
-            'pertanyaan' => trim($data['pertanyaan']),
-            'jawaban' => trim($data['jawaban']),
-            'ditinjau_oleh' => $request->user()->id,
-            'diterbitkan_pada' => $faq->diterbitkan_pada ?? now(),
-        ]);
+        DB::transaction(function () use ($faq, $data, $request): void {
+            $faq->update([
+                'id_wilayah' => $data['id_wilayah'],
+                'pertanyaan' => trim($data['pertanyaan']),
+                'jawaban' => trim($data['jawaban']),
+                'ditinjau_oleh' => $request->user()->id,
+                'diterbitkan_pada' => $faq->diterbitkan_pada ?? now(),
+            ]);
+
+            $faq->mergedFaqs()->update([
+                'id_wilayah' => $faq->id_wilayah,
+                'jawaban' => $faq->jawaban,
+                'ditinjau_oleh' => $faq->ditinjau_oleh,
+                'diterbitkan_pada' => $faq->diterbitkan_pada,
+            ]);
+        });
 
         return back()->with('success', 'FAQ berhasil diperbarui.');
     }
 
     public function publish(Request $request, Faq $faq): RedirectResponse
     {
-        abort_unless($faq->status === 'menunggu_review', 404);
+        abort_unless($faq->merged_into_id === null && $faq->status === 'menunggu_review', 404);
 
         if (blank($faq->jawaban)) {
             throw ValidationException::withMessages([
@@ -73,19 +89,26 @@ class FaqController extends Controller
             ]);
         }
 
-        $faq->update([
+        $publishData = [
             'status' => 'published',
             'ditinjau_oleh' => $request->user()->id,
             'catatan_admin' => null,
             'diterbitkan_pada' => now(),
-        ]);
+        ];
+
+        DB::transaction(function () use ($faq, $publishData): void {
+            $faq->update($publishData);
+            $faq->mergedFaqs()->where('sumber', 'warga')->update(array_merge($publishData, [
+                'jawaban' => $faq->jawaban,
+            ]));
+        });
 
         return back()->with('success', 'FAQ berhasil ditinjau dan dipublikasikan.');
     }
 
     public function returnForRevision(Request $request, Faq $faq): RedirectResponse
     {
-        abort_unless($faq->status === 'menunggu_review', 404);
+        abort_unless($faq->merged_into_id === null && $faq->status === 'menunggu_review', 404);
 
         $data = $request->validate([
             'catatan_admin' => ['nullable', 'string', 'max:1000'],
@@ -93,13 +116,18 @@ class FaqController extends Controller
             'catatan_admin.max' => 'Catatan maksimal 1000 karakter.',
         ]);
 
-        $faq->update([
+        $returnData = [
             'status' => $faq->sumber === 'warga' ? 'menunggu_tanggapan' : 'draft',
             'jawaban' => $faq->sumber === 'warga' ? null : $faq->jawaban,
             'ditinjau_oleh' => $request->user()->id,
             'catatan_admin' => isset($data['catatan_admin']) ? trim($data['catatan_admin']) : null,
             'diterbitkan_pada' => null,
-        ]);
+        ];
+
+        DB::transaction(function () use ($faq, $returnData): void {
+            $faq->update($returnData);
+            $faq->mergedFaqs()->where('sumber', 'warga')->update($returnData);
+        });
 
         return back()->with('success', 'FAQ dikembalikan ke petugas wilayah untuk diperbaiki.');
     }

@@ -62,6 +62,6 @@ class Penyaluran extends Model
 
         return $currentPosition !== false
             && $nextPosition !== false
-            && $nextPosition >= $currentPosition;
+            && ($nextPosition === $currentPosition || $nextPosition === $currentPosition + 1);
     }
 }

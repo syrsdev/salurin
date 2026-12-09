@@ -52,6 +52,7 @@ class CekStatusBantuanController extends Controller
                         'id_periode',
                         'status_penyaluran',
                         'tgl_penyaluran',
+                        'catatan',
                         'created_at',
                         'updated_at'
                     )

@@ -66,6 +66,18 @@
                     </summary>
                     <div class="border-t border-slate-100 px-5 py-4 text-sm leading-6 text-slate-700">
                         {{ $faq->jawaban }}
+                        @if ($faq->mergedFaqs->isNotEmpty())
+                            <details class="mt-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3">
+                                <summary class="cursor-pointer text-sm font-semibold text-blue-800">
+                                    Pertanyaan sejenis ({{ $faq->mergedFaqs->count() }})
+                                </summary>
+                                <ul class="mt-3 list-inside list-disc space-y-2 text-sm text-slate-700">
+                                    @foreach ($faq->mergedFaqs as $mergedFaq)
+                                        <li>{{ $mergedFaq->pertanyaan }}</li>
+                                    @endforeach
+                                </ul>
+                            </details>
+                        @endif
                     </div>
                 </details>
             @empty

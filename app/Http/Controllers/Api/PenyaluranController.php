@@ -114,12 +114,13 @@ class PenyaluranController extends Controller
 
         $data = $request->validate([
             'status_penyaluran' => ['required', Rule::in(array_keys(Penyaluran::STATUS))],
-            'tgl_penyaluran' => ['nullable', 'date'],
+            'tgl_penyaluran' => ['exclude_unless:status_penyaluran,dijadwalkan', 'required', 'date'],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'bukti_foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
             'status_penyaluran.required' => 'Status penyaluran wajib dipilih.',
             'status_penyaluran.in' => 'Status penyaluran tidak valid.',
+            'tgl_penyaluran.required' => 'Tanggal penyaluran wajib diisi saat status dijadwalkan.',
             'bukti_foto.image' => 'Bukti penyaluran harus berupa gambar.',
             'bukti_foto.mimes' => 'Bukti penyaluran harus berformat JPG, PNG, atau WebP.',
             'bukti_foto.max' => 'Ukuran bukti penyaluran maksimal 5 MB.',
@@ -142,7 +143,7 @@ class PenyaluranController extends Controller
 
                 if (! $penyaluran->canTransitionTo($data['status_penyaluran'])) {
                     throw ValidationException::withMessages([
-                        'status_penyaluran' => 'Status penyaluran tidak dapat diubah ke tahap sebelumnya.',
+                        'status_penyaluran' => 'Status penyaluran harus diubah satu tahap secara berurutan.',
                     ]);
                 }
 
