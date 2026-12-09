@@ -55,8 +55,24 @@ it('distributes demo payouts across every region assistance and period combinati
     $wilayahIds = DB::table('wilayah')->pluck('id');
     $periodeIds = DB::table('periode')->pluck('id');
     $bantuanIds = DB::table('jenis_bantuan')->pluck('id');
+    $novemberPeriodeId = DB::table('periode')
+        ->where('nama_periode', 'Periode November 2026')
+        ->value('id');
+
+    expect(DB::table('penyaluran')
+        ->where('id_periode', $novemberPeriodeId)
+        ->where('status_penyaluran', '!=', 'cair')
+        ->count())->toBe(0);
 
     foreach ($wilayahIds as $wilayahId) {
+        $statusCount = DB::table('penyaluran as ps')
+            ->join('penerima as p', 'p.id', '=', 'ps.id_penerima')
+            ->where('p.id_wilayah', $wilayahId)
+            ->distinct()
+            ->count('ps.status_penyaluran');
+
+        expect($statusCount)->toBe(4);
+
         foreach ($periodeIds as $periodeId) {
             foreach ($bantuanIds as $bantuanId) {
                 $count = DB::table('penyaluran as ps')
@@ -71,6 +87,11 @@ it('distributes demo payouts across every region assistance and period combinati
             }
         }
     }
+
+    expect(DB::table('penyaluran')
+        ->where('status_penyaluran', 'dijadwalkan')
+        ->whereNull('tgl_penyaluran')
+        ->count())->toBe(0);
 });
 
 it('runs the demo seeder through the standard database seeder', function () {

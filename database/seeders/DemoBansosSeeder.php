@@ -173,6 +173,11 @@ class DemoBansosSeeder extends Seeder
                 'Suryani', 'Hartono', 'Handayani', 'Rahman', 'Permata',
             ];
             $alamat = ['Dusun Utara RT 01 RW 01', 'Dusun Selatan RT 02 RW 01', 'Kampung Tengah RT 03 RW 02', 'Jalan Melati RT 01 RW 03', 'Jalan Mawar RT 02 RW 03'];
+            $statusPolaPeriode = [
+                ['cair', 'cair', 'cair', 'cair', 'cair', 'cair', 'cair', 'cair', 'cair', 'cair', 'cair', 'cair'],
+                ['terdaftar', 'terdaftar', 'terdaftar', 'diverifikasi', 'diverifikasi', 'diverifikasi', 'dijadwalkan', 'dijadwalkan', 'dijadwalkan', 'cair', 'cair', 'cair'],
+                ['terdaftar', 'terdaftar', 'terdaftar', 'terdaftar', 'terdaftar', 'terdaftar', 'diverifikasi', 'diverifikasi', 'diverifikasi', 'diverifikasi', 'dijadwalkan', 'dijadwalkan'],
+            ];
             // Setiap wilayah memiliki 12 penerima disetujui, 4 menunggu,
             // dan 4 ditolak. Urutan status digeser antarwilayah agar demo bervariasi.
             $statusPola = [
@@ -236,10 +241,6 @@ class DemoBansosSeeder extends Seeder
                     ->where('catatan', $catatanPenyaluran)
                     ->delete();
 
-                $statusPenyaluran = $nomorWilayah % 4 === 0
-                    ? 'cair'
-                    : ($nomorWilayah % 4 === 1 ? 'terdaftar' : ($nomorWilayah % 4 === 2 ? 'diverifikasi' : 'dijadwalkan'));
-
                 foreach ($bantuanIds as $bantuanIndex => $bantuanId) {
                     foreach ($periodeIds as $periodeIndex => $periodeId) {
                         $recipientIndex = match ($periodeIndex) {
@@ -249,6 +250,8 @@ class DemoBansosSeeder extends Seeder
                         };
                         $penerimaId = $penerimaDisetujuiIds[$recipientIndex];
                         $nomorPenerima = $penerimaDisetujuiNumbers[$recipientIndex];
+                        $statusIndex = ($nomorWilayah * 7 + $bantuanIndex * 5 + $periodeIndex * 3) % 12;
+                        $statusPenyaluran = $statusPolaPeriode[$periodeIndex][$statusIndex];
 
                         DB::table('penyaluran')->updateOrInsert(
                             [
@@ -260,7 +263,11 @@ class DemoBansosSeeder extends Seeder
                             [
                                 'id_pengguna' => $petugasIds[$nomorWilayah],
                                 'status_penyaluran' => $statusPenyaluran,
-                                'tgl_penyaluran' => $statusPenyaluran === 'cair' ? $now->toDateString() : null,
+                                'tgl_penyaluran' => match ($statusPenyaluran) {
+                                    'dijadwalkan' => $periodeData[$periodeIndex]['tgl_mulai'],
+                                    'cair' => $now->toDateString(),
+                                    default => null,
+                                },
                                 'catatan' => $catatanPenyaluran,
                                 'created_at' => $now,
                                 'updated_at' => $now,
